@@ -17,6 +17,7 @@ const state = {
   submitting: false,
 };
 
+// Show one of the page states (loading, missing, form, done) and hide the others.
 function showView(id) {
   for (const view of ['loading-view', 'missing-view', 'apply-view', 'done-view']) show($(view), view === id);
   window.scrollTo(0, 0);
@@ -30,6 +31,10 @@ async function loadJob() {
   const jobId = new URLSearchParams(location.search).get('job');
   if (!jobId) return showMissing();
 
+  // A position seen on the careers page opens instantly.
+  const cached = readJobsCache().find((j) => String(j.id) === jobId);
+  if (cached) return openJob(cached);
+
   showView('loading-view');
   const res = await api('/jobs');
   if (!res.ok) {
@@ -41,6 +46,7 @@ async function loadJob() {
   openJob(job);
 }
 
+// Explain that the position could not be shown, with an optional "Try again" button.
 function showMissing(
   title = 'This position isn’t available',
   text = 'It may have been filled or closed. Have a look at the other open positions.',
@@ -53,13 +59,26 @@ function showMissing(
   showView('missing-view');
 }
 
+// Fill the page header with the position and show the empty form.
 function openJob(job) {
   state.job = job;
   $('apply-title').textContent = job.title;
-  $('apply-reqs').textContent = job.requirements || '';
+  $('apply-reqs').textContent = requirementsPreview(job.requirements);
+  $('apply-icon').replaceChildren(jobIcon(job, 'lg'));
+  $('reqs-link').href = 'job.html?job=' + encodeURIComponent(job.id);
   document.title = job.title + ' | Careers';
   setFile(null);
   showView('apply-view');
+}
+
+// The requirements as one short line for the page header: "Python · PyTorch · Docker".
+// The full list is on the position page (job.html).
+function requirementsPreview(text) {
+  return String(text || '')
+    .split('\n')
+    .map((line) => line.replace(/^\s*[-*•]\s*/, '').trim())
+    .filter(Boolean)
+    .join('  ·  ');
 }
 
 // Highlight the current step in the 1-2-3 progress list next to the form.
@@ -91,6 +110,7 @@ function setFile(file) {
   updateSteps();
 }
 
+// File size as "320 KB" or "1.4 MB".
 function formatSize(bytes) {
   if (bytes < 1024 * 1024) return Math.max(1, Math.round(bytes / 1024)) + ' KB';
   return (bytes / 1024 / 1024).toFixed(1) + ' MB';
@@ -138,6 +158,7 @@ async function readCv(file, notice, busyText) {
   return { verdict: 'cv', data: res.data };
 }
 
+// Explain why the file was refused and drop it.
 function rejectFile(verdict, notice) {
   setFile(null);
   const messages = {
@@ -158,7 +179,8 @@ async function attachOnly(file) {
   const { verdict } = await readCv(file, notice, 'Checking your file…');
   if (verdict === 'not_pdf' || verdict === 'no_text' || verdict === 'not_cv') return rejectFile(verdict, notice);
   // If the check itself is down, keep the file instead of blocking the applicant.
-  setNotice(notice, 'success', 'CV attached.');
+  clearNotice(notice);
+  toast('CV attached.');
 }
 
 // Top dropzone and the "Refill form" button: attach the file and let the AI fill in the form.
@@ -196,6 +218,7 @@ function fillForm(data) {
   return filled;
 }
 
+// Detach the CV.
 function removeFile() {
   if (state.parsing || state.submitting) return;
   setFile(null);
@@ -210,6 +233,7 @@ const SUBMIT_ERRORS = {
   invalid_request: 'Please fill in your name, email and phone number.',
 };
 
+// Check the form and send the application with the CV to the server.
 async function submitApplication(event) {
   event.preventDefault();
   if (state.parsing || state.submitting) return;

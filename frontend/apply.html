@@ -5,13 +5,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Apply for a position in minutes. Upload your CV and we fill in the application for you.">
-  <meta name="theme-color" content="#0b1020">
+  <meta name="theme-color" content="#f5f5f7">
+  <script src="theme-init.js?v=20"></script>
   <title>Apply | CV Analysis</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Cpath d='M18.5 7H11a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V11.5z M18.5 7v4.5H23 M13 17h6 M13 21h4' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d1d1f'/%3E%3Cpath d='M18.5 7H11a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V11.5z M18.5 7v4.5H23 M13 17h6 M13 21h4' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=16">
+  <link rel="stylesheet" href="styles.css?v=20">
 </head>
 
 <body>
@@ -27,7 +28,7 @@
         </span>
         <span>CV Analysis</span>
       </a>
-      <span class="tag">Careers</span>
+      <span class="top-actions"><span class="tag">Careers</span></span>
     </div>
   </header>
 
@@ -66,24 +67,21 @@
         All positions
       </a>
 
-      <div class="apply-layout">
-        <aside class="apply-aside">
-          <div class="card job-summary">
-            <div class="eyebrow">Applying for</div>
-            <h1 id="apply-title"></h1>
-            <div class="summary-label">Requirements</div>
-            <p class="reqs" id="apply-reqs"></p>
-          </div>
+      <div class="apply-wrap">
+        <!-- The position, a short look at the requirements, and where the applicant is -->
+        <header class="apply-head">
+          <div id="apply-icon"></div>
+          <div class="eyebrow">Applying for</div>
+          <h1 id="apply-title"></h1>
+          <p class="reqs-preview" id="apply-reqs"></p>
+          <a class="link-btn reqs-link" id="reqs-link" href="index.html">Read the full description ›</a>
 
           <ol class="steps" id="steps" aria-label="Application progress">
-            <li data-step="1"><span class="step-dot">1</span><span class="step-text"><strong>Upload your
-                  CV</strong><small>PDF, up to 5 MB</small></span></li>
-            <li data-step="2"><span class="step-dot">2</span><span class="step-text"><strong>Review your
-                  details</strong><small>Check every field</small></span></li>
-            <li data-step="3"><span class="step-dot">3</span><span
-                class="step-text"><strong>Submit</strong><small>We'll be in touch</small></span></li>
+            <li data-step="1"><span class="step-dot">1</span><span class="step-text"><strong>Upload CV</strong></span></li>
+            <li data-step="2"><span class="step-dot">2</span><span class="step-text"><strong>Review details</strong></span></li>
+            <li data-step="3"><span class="step-dot">3</span><span class="step-text"><strong>Submit</strong></span></li>
           </ol>
-        </aside>
+        </header>
 
         <div>
           <!-- Upload a CV and let the AI fill in the form -->
@@ -97,8 +95,8 @@
                 </svg>
               </span>
               <div>
-                <h2>Autofill from your CV <span class="optional">Optional</span></h2>
-                <p class="hint">Upload your CV and we'll fill in the form and attach the file to your application.</p>
+                <h2>Start with your CV</h2>
+                <p class="hint">Optional. We fill in the form from it and attach it to your application.</p>
               </div>
             </div>
             <div id="drop-top" class="dropzone" tabindex="0" role="button"
@@ -206,23 +204,9 @@
               <textarea id="skills" name="skills" placeholder="e.g. Python, SQL, project management"></textarea>
             </fieldset>
 
-            <hr class="divider">
-
-            <!-- Attach the CV without touching the form -->
-            <div class="card-head">
-              <span class="icon-badge" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                  stroke-linejoin="round">
-                  <path
-                    d="M21 12.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l9-9a3.7 3.7 0 0 1 5.2 5.2l-9 9a1.8 1.8 0 0 1-2.6-2.6l8.3-8.3" />
-                </svg>
-              </span>
-              <div>
-                <h2>CV attachment <span class="req">*</span></h2>
-                <p class="hint" id="attach-hint">Filled in the form yourself? Attach your CV here. It is sent with your
-                  application and doesn't change the form.</p>
-              </div>
-            </div>
+            <fieldset class="group attach">
+              <legend>CV attachment <span class="req">*</span></legend>
+              <p class="hint" id="attach-hint">Filled in the form yourself? Attach your CV here. It doesn't change the form.</p>
             <div id="drop-bottom" class="dropzone compact" tabindex="0" role="button" aria-label="Attach your CV">
               <span class="dz-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
@@ -230,8 +214,8 @@
                   <path d="M12 16V4M7 9l5-5 5 5M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
                 </svg>
               </span>
-              <strong>Drop your CV here to attach it</strong>
-              <span><u>Click to browse</u> &middot; PDF only, up to 5 MB</span>
+              <span class="dz-text"><strong>Attach your CV</strong><span>PDF only, up to 5 MB</span></span>
+              <span class="btn ghost small dz-browse" aria-hidden="true">Browse</span>
               <input type="file" id="input-bottom" accept="application/pdf,.pdf" hidden>
             </div>
             <div id="chip-bottom" class="file-chip" hidden>
@@ -244,6 +228,7 @@
                 <button type="button" class="ghost small danger" id="remove-bottom">Remove</button>
               </span>
             </div>
+            </fieldset>
             <div id="apply-notice" class="notice info" role="status" aria-live="polite" hidden></div>
 
             <div class="form-footer">
@@ -277,9 +262,9 @@
     <span>&copy; <span id="year"></span> CV Analysis</span>
   </footer>
 
-  <script src="config.js?v=16"></script>
-  <script src="common.js?v=16"></script>
-  <script src="apply.js?v=16"></script>
+  <script src="config.js?v=20"></script>
+  <script src="common.js?v=20"></script>
+  <script src="apply.js?v=20"></script>
 </body>
 
 </html>

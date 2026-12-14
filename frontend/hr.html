@@ -5,14 +5,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <meta name="theme-color" content="#0b1020">
+  <meta name="theme-color" content="#f5f5f7">
+  <script src="theme-init.js?v=20"></script>
   <title>HR Console | CV Analysis</title>
   <link rel="icon"
-    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Cpath d='M18.5 7H11a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V11.5z M18.5 7v4.5H23 M13 17h6 M13 21h4' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d1d1f'/%3E%3Cpath d='M18.5 7H11a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V11.5z M18.5 7v4.5H23 M13 17h6 M13 21h4' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=16">
+  <link rel="stylesheet" href="styles.css?v=20">
 </head>
 
 <body>
@@ -78,46 +79,29 @@
   <!-- Dashboard -->
   <main id="dash-view" class="wide" hidden>
     <div class="layout">
-      <!-- Positions bar: title, "New" button, one chip per position, and a filter -->
-      <section class="positions-bar">
+      <!-- Sidebar: positions list -->
+      <aside class="sidebar">
         <div class="positions-head">
           <div>
             <div class="panel-title">Positions</div>
             <div class="sub" id="job-count"></div>
           </div>
-          <button type="button" class="small" id="new-job-btn">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"
-              stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 5v14M5 12h14" />
-            </svg>
-            New
-          </button>
+          <button type="button" class="small" id="new-job-btn">+ New</button>
         </div>
         <label class="search" for="job-search">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-            stroke-linejoin="round" aria-hidden="true">
-            <circle cx="11" cy="11" r="7" />
-            <path d="M20 20l-3.5-3.5" />
-          </svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
           <span class="sr-only">Filter positions</span>
           <input id="job-search" type="search" placeholder="Filter positions" autocomplete="off">
         </label>
         <nav id="job-list" class="job-nav" aria-label="Positions"></nav>
-      </section>
+      </aside>
 
       <section class="content">
-        <!-- Shown until a position is picked -->
         <div id="empty-state" class="card empty">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
-            stroke-linejoin="round" aria-hidden="true">
-            <circle cx="9" cy="8" r="3.5" />
-            <path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.5a6.5 6.5 0 0 1 3.5 5.5" />
-          </svg>
           <p class="empty-title">Select a position</p>
-          <p>Choose a position above to see its applicants, or create a new one.</p>
+          <p>Choose a position from the sidebar to see its applicants, or create a new one.</p>
         </div>
 
-        <!-- The selected position and its applicants -->
         <div id="job-panel" hidden>
           <div class="toolbar">
             <div class="toolbar-text">
@@ -127,21 +111,9 @@
               <button type="button" class="link-btn small" id="reqs-toggle" hidden>Show full requirements</button>
             </div>
             <div class="toolbar-actions">
-              <button type="button" class="ghost" id="refresh-btn" aria-label="Refresh applicants">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                  stroke-linejoin="round" aria-hidden="true">
-                  <path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" />
-                </svg>
-                Refresh
-              </button>
-              <button type="button" id="screen-btn" disabled>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                  stroke-linejoin="round" aria-hidden="true">
-                  <path
-                    d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" />
-                </svg>
-                Screen with AI
-              </button>
+              <button type="button" class="ghost danger" id="delete-btn">Delete</button>
+              <button type="button" class="ghost" id="refresh-btn">Refresh</button>
+              <button type="button" id="screen-btn" disabled>Screen with AI</button>
             </div>
           </div>
 
@@ -152,6 +124,9 @@
             </button>
             <button type="button" class="stat accepted" data-filter="accepted">
               <span class="stat-label">Accepted</span><span class="stat-value" id="stat-accepted">&ndash;</span>
+            </button>
+            <button type="button" class="stat interview" data-filter="interview">
+              <span class="stat-label">Interview</span><span class="stat-value" id="stat-interview">&ndash;</span>
             </button>
             <button type="button" class="stat rejected" data-filter="rejected">
               <span class="stat-label">Rejected</span><span class="stat-value" id="stat-rejected">&ndash;</span>
@@ -171,6 +146,9 @@
                 </button>
                 <button type="button" data-filter="accepted" class="accepted" aria-pressed="false">
                   Accepted <span class="seg-count" data-count="accepted">0</span>
+                </button>
+                <button type="button" data-filter="interview" class="interview" aria-pressed="false">
+                  Interview <span class="seg-count" data-count="interview">0</span>
                 </button>
                 <button type="button" data-filter="rejected" class="rejected" aria-pressed="false">
                   Rejected <span class="seg-count" data-count="rejected">0</span>
@@ -244,9 +222,9 @@
     <span>&copy; <span id="year"></span> CV Analysis &middot; HR Console</span>
   </footer>
 
-  <script src="config.js?v=16"></script>
-  <script src="common.js?v=16"></script>
-  <script src="hr.js?v=16"></script>
+  <script src="config.js?v=20"></script>
+  <script src="common.js?v=20"></script>
+  <script src="hr.js?v=20"></script>
 </body>
 
 </html>

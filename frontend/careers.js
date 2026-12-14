@@ -1,20 +1,32 @@
 // Careers page (index.html): list the open positions.
-// Each "Apply" button is a real link to apply.html?job=<id>, so a position
-// can be shared, bookmarked or opened in a new tab.
+// A card opens the position's page (job.html?job=<id>); its "Apply" button goes
+// straight to apply.html?job=<id>. Both are real links, so they can be shared,
+// bookmarked or opened in a new tab.
 
 let jobs = [];
+let renderedKey = ''; // what the list currently shows, to skip identical re-renders
 
+// Show the open positions: the saved list at once, then the fresh one from the server.
 async function loadJobs() {
   const list = $('jobs-list');
   list.setAttribute('aria-busy', 'true');
-  list.replaceChildren(...times(3, () => el('div', { class: 'job-card skeleton', 'aria-hidden': 'true' })));
   clearNotice($('jobs-notice'));
-  $('jobs-count').textContent = '';
+
+  // Show the saved positions at once; skeletons only appear when there is no cache.
+  jobs = readJobsCache();
+  if (jobs.length) {
+    $('jobs-search').disabled = false;
+    renderJobs();
+  } else {
+    list.replaceChildren(...times(3, () => el('div', { class: 'job-card skeleton', 'aria-hidden': 'true' })));
+    $('jobs-count').textContent = '';
+  }
 
   const res = await api('/jobs');
   list.setAttribute('aria-busy', 'false');
 
   if (!res.ok) {
+    if (jobs.length) return; // keep showing the saved positions
     jobs = [];
     list.replaceChildren(emptyCard(
       'We couldn’t load the open positions',
@@ -24,10 +36,12 @@ async function loadJobs() {
     return;
   }
   jobs = rows(res.data);
+  saveJobsCache(jobs);
   $('jobs-search').disabled = !jobs.length;
   renderJobs();
 }
 
+// Draw the position cards that match the search box.
 function renderJobs() {
   const list = $('jobs-list');
   const search = $('jobs-search').value.trim();
@@ -48,17 +62,26 @@ function renderJobs() {
     list.replaceChildren(emptyCard('No positions match “' + search + '”', 'Try a different keyword.'));
     return;
   }
+  // The cached list is drawn first and the fresh one a moment later; when nothing
+  // changed, keep the cards that are already on screen (and mid-animation).
+  const key = JSON.stringify(shown.map((j) => [j.id, j.title, j.requirements, j.created_at]));
+  if (key === renderedKey && list.querySelector('.job-card:not(.skeleton)')) return;
+  renderedKey = key;
+
   list.replaceChildren(...shown.map(jobCard));
-  requestAnimationFrame(measureJobCards);
+  reveal(list.children);
 }
 
+// The line under the title, e.g. "3 positions open" or "1 of 3 positions".
 function jobsCountText(shown, total, query) {
   if (!total) return '';
   if (query) return shown + ' of ' + total + ' positions';
   return total + (total === 1 ? ' position' : ' positions') + ' open';
 }
 
+// A centred card for "nothing here" and error messages.
 function emptyCard(title, text, action) {
+  renderedKey = '';
   return el('div', { class: 'card empty' },
     el('p', { class: 'empty-title', text: title }),
     el('p', { text }),
@@ -66,16 +89,20 @@ function emptyCard(title, text, action) {
   );
 }
 
+// One position card: icon, title, short requirements, details and an Apply button.
 function jobCard(job) {
   const posted = formatDate(job.created_at);
-  return el('article', { class: 'job-card', onclick: toggleJobCard },
-    el('div', { class: 'job-icon', 'aria-hidden': 'true' }),
+  const page = 'job.html?job=' + encodeURIComponent(job.id);
+  return el('article', { class: 'job-card' },
+    jobIcon(job),
     el('div', { class: 'job-main' },
-      el('h3', { class: 'job-title', text: job.title }),
+      // The title link covers the whole card (see .job-link::after), so the card is one big target.
+      el('h3', { class: 'job-title' }, el('a', { class: 'job-link', href: page, text: job.title })),
       job.requirements && el('p', { class: 'job-reqs', text: job.requirements }),
       el('div', { class: 'job-meta' },
+        el('span', { text: jobCategory(job.title).label }),
         posted && el('span', { text: 'Posted ' + posted }),
-        el('span', { class: 'job-more', 'aria-hidden': 'true', text: 'Full details' }),
+        el('span', { class: 'job-more', 'aria-hidden': 'true', text: 'View details ›' }),
       ),
     ),
     el('a', {
@@ -86,22 +113,7 @@ function jobCard(job) {
   );
 }
 
-// The full description opens on hover. Touch screens have no hover,
-// so a tap on the card (anywhere except the Apply link) opens it instead.
-function toggleJobCard(event) {
-  if (event.target.closest('a')) return;
-  event.currentTarget.classList.toggle('open');
-}
-
-// Remember each description's full height so the card slides open to exactly
-// that size, and mark the cards whose text is longer than the two-line preview.
-function measureJobCards() {
-  for (const reqs of document.querySelectorAll('#jobs-list .job-reqs')) {
-    reqs.style.setProperty('--full', reqs.scrollHeight + 'px');
-    reqs.closest('.job-card').classList.toggle('expandable', reqs.scrollHeight > reqs.clientHeight + 2);
-  }
-}
-
+// Turn a date from the database into "Dec 1, 2026" (empty if it is not a date).
 function formatDate(value) {
   const date = new Date(value || '');
   if (isNaN(date)) return '';
@@ -111,7 +123,6 @@ function formatDate(value) {
 // ---------- Start ----------
 
 $('jobs-search').addEventListener('input', renderJobs);
-window.addEventListener('resize', () => requestAnimationFrame(measureJobCards));
 $('year').textContent = new Date().getFullYear();
 
 loadJobs();

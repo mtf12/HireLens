@@ -20,6 +20,7 @@ function readKey() {
   try { return sessionStorage.getItem(KEY_STORAGE) || ''; } catch { return ''; }
 }
 
+// Remember the access key for this tab, or forget it when key is empty.
 function saveKey(key) {
   try {
     if (key) sessionStorage.setItem(KEY_STORAGE, key);
@@ -34,6 +35,7 @@ function hrApi(path, options = {}) {
   return api(path, { ...options, headers });
 }
 
+// Send JSON to an HR endpoint.
 function postJson(path, payload) {
   return hrApi(path, {
     method: 'POST',
@@ -56,6 +58,7 @@ async function checkKey() {
   return res.status === 0 ? null : res.ok;
 }
 
+// Check the key typed in the sign-in form and open the dashboard if it is valid.
 async function login(event) {
   event.preventDefault();
   const notice = $('login-notice');
@@ -95,10 +98,12 @@ function logout(message = '') {
   $('hr-key').focus();
 }
 
+// Sign out with a message, used when the server rejects the key.
 function sessionExpired() {
   logout('Your session has expired. Please sign in again.');
 }
 
+// Show the dashboard with no position selected and load the positions.
 function enterDashboard() {
   clearNotice($('login-notice'));
   showOnly('dash-view');
@@ -122,6 +127,7 @@ async function restoreSession() {
   sessionExpired();
 }
 
+// Show or hide the characters of the access key.
 function toggleKeyVisibility() {
   const input = $('hr-key');
   const visible = input.type === 'password';
@@ -134,11 +140,18 @@ function toggleKeyVisibility() {
 
 async function loadJobs() {
   const list = $('job-list');
-  list.replaceChildren(...times(3, () => el('div', { class: 'job-item skeleton', 'aria-hidden': 'true' })));
-  $('job-count').textContent = 'Loading…';
+  // Show the saved positions at once; skeletons only appear when there is no cache.
+  state.jobs = readJobsCache();
+  if (state.jobs.length) {
+    renderJobs();
+  } else {
+    list.replaceChildren(...times(3, () => el('div', { class: 'job-item skeleton', 'aria-hidden': 'true' })));
+    $('job-count').textContent = 'Loading…';
+  }
 
   const res = await api('/jobs');
   if (!res.ok) {
+    if (state.jobs.length) return; // keep the saved positions
     state.jobs = [];
     $('job-count').textContent = '';
     list.replaceChildren(el('div', { class: 'nav-message' },
@@ -148,9 +161,11 @@ async function loadJobs() {
     return;
   }
   state.jobs = rows(res.data);
+  saveJobsCache(state.jobs);
   renderJobs();
 }
 
+// Draw the positions in the sidebar, filtered by the sidebar search.
 function renderJobs() {
   const list = $('job-list');
   const query = $('job-search').value.trim().toLowerCase();
@@ -169,10 +184,12 @@ function renderJobs() {
   list.replaceChildren(...jobs.map(jobButton));
 }
 
+// A short grey message in the sidebar (empty list, no matches).
 function navMessage(text) {
   return el('div', { class: 'nav-message' }, el('p', { text }));
 }
 
+// One position in the sidebar; clicking it opens its applicants.
 function jobButton(job) {
   const active = state.job && state.job.id === job.id;
   return el('button', {
@@ -180,7 +197,7 @@ function jobButton(job) {
     class: 'job-item' + (active ? ' active' : ''),
     'aria-current': active ? 'true' : null,
     onclick: () => selectJob(job),
-  }, el('span', { class: 'job-item-title', text: job.title }));
+  }, jobIcon(job, 'sm'), el('span', { class: 'job-item-title', text: job.title }));
 }
 
 // ---------- New position dialog ----------
@@ -197,6 +214,7 @@ function closeJobDialog() {
   if (!$('job-btn').disabled) $('job-dialog').close();
 }
 
+// Publish the position from the "New position" dialog.
 async function addJob(event) {
   event.preventDefault();
   const notice = $('job-notice');
@@ -221,8 +239,9 @@ async function addJob(event) {
   $('job-dialog').close();
   $('job-search').value = '';
   state.jobs.unshift(res.data);
+  saveJobsCache(state.jobs);
   await selectJob(res.data);
-  setNotice($('panel-notice'), 'success', 'Position published. It is now visible on the careers page.');
+  toast('Position published. It’s now on the careers page.');
 }
 
 // ---------- Selected position ----------
@@ -236,6 +255,7 @@ async function selectJob(job) {
 
   show($('empty-state'), false);
   show($('job-panel'), true);
+  replayEnter($('job-panel'));
   $('panel-title').textContent = job.title;
   showRequirements(job.requirements || '');
   clearNotice($('panel-notice'));
@@ -254,6 +274,7 @@ function showRequirements(text) {
   requestAnimationFrame(() => show($('reqs-toggle'), reqs.scrollHeight > reqs.clientHeight + 2));
 }
 
+// Fold or unfold the requirements under the position title.
 function toggleRequirements() {
   const folded = $('panel-reqs').classList.toggle('clamp');
   $('reqs-toggle').textContent = folded ? 'Show full requirements' : 'Show less';
@@ -286,25 +307,47 @@ async function loadCandidates() {
   syncScreening();
 }
 
+// A grey placeholder table row shown while applicants load.
 function skeletonRow() {
   return el('tr', { class: 'skeleton-row', 'aria-hidden': 'true' },
     ...times(6, () => el('td', {}, el('span', { class: 'skeleton-line' }))));
 }
 
+// A table row with one centred message (empty, error).
 function tableMessage(text) {
   return el('tr', {}, el('td', { colspan: '6', class: 'table-message', text }));
 }
 
-// The screening result comes back as an object or a one-item array.
-// `key` is used for colours and filters, `label` is what HR sees.
+// Stages HR can choose for an applicant. `key` is used for colours and filters.
+const STAGES = [
+  { key: 'accepted', label: 'Accepted' },
+  { key: 'interview', label: 'Interview' },
+  { key: 'rejected', label: 'Rejected' },
+  { key: 'pending', label: 'Not screened' },
+];
+
+// Work out an applicant's current stage. A stage chosen by HR (candidate.stage)
+// wins over the AI result, and the AI result itself is never changed.
 function resultOf(candidate) {
   const screenings = candidate.screenings;
   const result = Array.isArray(screenings) ? screenings[0] : screenings;
-  if (!result || !result.status) return { key: 'pending', label: 'Not screened', result: null };
+  const hasResult = Boolean(result && result.status);
+  const key = candidate.stage || (hasResult ? String(result.status).toLowerCase() : 'pending');
+  const stage = STAGES.find((item) => item.key === key);
+  return {
+    key: stage ? key : 'other',
+    label: stage ? stage.label : key,
+    result: hasResult ? result : null,
+    byHr: Boolean(candidate.stage),
+  };
+}
 
-  const status = String(result.status).toLowerCase();
-  const key = status === 'accepted' || status === 'rejected' ? status : 'other';
-  return { key, label: String(result.status), result };
+// The coloured part of the score bar. The width is set through .style (not a style="" attribute),
+// because the security policy in vercel.json does not allow inline style attributes.
+function scoreFill(score, key) {
+  const fill = el('span', { class: 'score-fill ' + key });
+  fill.style.width = score + '%';
+  return fill;
 }
 
 // Score as a whole number between 0 and 100, or null if there is none.
@@ -316,7 +359,7 @@ function scoreOf(result) {
 // Counts per result, shown on the stat cards and next to the filter buttons.
 // Pass null while loading to show a dash instead of a number.
 function renderStats(candidates) {
-  const counts = { all: 0, accepted: 0, rejected: 0, pending: 0 };
+  const counts = { all: 0, accepted: 0, interview: 0, rejected: 0, pending: 0 };
   for (const c of candidates || []) {
     counts.all += 1;
     const key = resultOf(c).key;
@@ -324,10 +367,13 @@ function renderStats(candidates) {
   }
   const text = (key) => (candidates ? String(counts[key]) : '–');
 
-  $('stat-total').textContent = text('all');
-  $('stat-accepted').textContent = text('accepted');
-  $('stat-rejected').textContent = text('rejected');
-  $('stat-pending').textContent = text('pending');
+  // The big numbers count up when a position's applicants arrive; later updates just change.
+  const stats = { 'stat-total': 'all', 'stat-accepted': 'accepted', 'stat-interview': 'interview', 'stat-rejected': 'rejected', 'stat-pending': 'pending' };
+  for (const [id, key] of Object.entries(stats)) {
+    const node = $(id);
+    if (candidates && node.textContent === '–') countTo(node, counts[key]);
+    else node.textContent = text(key);
+  }
   for (const badge of document.querySelectorAll('[data-count]')) badge.textContent = text(badge.dataset.count);
 }
 
@@ -340,6 +386,7 @@ function renderFilters() {
   }
 }
 
+// Apply the filter from a clicked stat card or segmented button.
 function setFilter(event) {
   const button = event.target.closest('[data-filter]');
   if (!button) return;
@@ -348,6 +395,7 @@ function setFilter(event) {
   renderCandidates();
 }
 
+// True when the applicant matches the search text (name, email, phone, title, skills).
 function matchesSearch(candidate, query) {
   if (!query) return true;
   const c = candidate;
@@ -355,6 +403,7 @@ function matchesSearch(candidate, query) {
     .filter(Boolean).join(' ').toLowerCase().includes(query);
 }
 
+// Draw the applicants table for the current filter and search.
 function renderCandidates() {
   const body = $('cand-body');
   if (!state.candidates.length) {
@@ -374,6 +423,7 @@ function renderCandidates() {
   body.replaceChildren(...list.map((c, i) => candidateRow(c, i + 1)));
 }
 
+// Up to two initials from a name, for the avatar circle.
 function initials(name) {
   const parts = String(name || '?').trim().split(/\s+/);
   const first = (parts[0] || '?')[0];
@@ -381,14 +431,42 @@ function initials(name) {
   return (first + last).toUpperCase();
 }
 
+// "1 year experience" / "4 years experience", or empty.
 function experienceText(value) {
   const years = Number(value);
   if (value == null || value === '' || !Number.isFinite(years)) return '';
   return years + (years === 1 ? ' year' : ' years') + ' experience';
 }
 
+// A dropdown that lets HR move an applicant to any stage.
+function stageSelect(candidate, current) {
+  return el('select', {
+    class: 'stage-select ' + current,
+    'aria-label': 'Change stage for ' + (candidate.full_name || 'applicant'),
+    onchange: (e) => setStage(candidate, e.target.value),
+  }, STAGES.map((s) => el('option', { value: s.key, selected: s.key === current, text: s.label })));
+}
+
+// Save the stage HR picked. The table updates at once and rolls back if saving fails.
+async function setStage(candidate, stage) {
+  const previous = candidate.stage;
+  candidate.stage = stage;
+  renderStats(state.candidates);
+  renderCandidates();
+
+  const res = await postJson('/candidate-stage', { candidate_id: candidate.id, stage });
+  if (res.status === 403) return sessionExpired();
+  if (res.ok) return;
+
+  candidate.stage = previous;
+  renderStats(state.candidates);
+  renderCandidates();
+  setNotice($('panel-notice'), 'error', 'The stage couldn’t be saved. Please try again.');
+}
+
+// One applicant row: person, profile, stage and score, AI reason, CV button.
 function candidateRow(c, number) {
-  const { key, label, result } = resultOf(c);
+  const { key, label, result, byHr } = resultOf(c);
   const score = scoreOf(result);
   const experience = experienceText(c.years_experience);
   const education = [c.degree, c.university, c.graduation_year].filter(Boolean).join(' · ');
@@ -414,9 +492,10 @@ function candidateRow(c, number) {
     ),
 
     el('td', { class: 'result' },
-      el('span', { class: 'badge ' + key, text: label }),
+      key === 'other' ? el('span', { class: 'badge other', text: label }) : stageSelect(c, key),
+      byHr && el('div', { class: 'stage-note', text: 'Set by HR' }),
       score != null && el('div', { class: 'score', title: 'Match score ' + score + ' of 100' },
-        el('span', { class: 'score-bar' }, el('span', { class: 'score-fill ' + key, style: 'width:' + score + '%' })),
+        el('span', { class: 'score-bar' }, scoreFill(score, key)),
         el('span', { class: 'score-num', text: String(score) }),
       ),
     ),
@@ -456,6 +535,33 @@ async function openCv(path, button) {
   }
 }
 
+// ---------- Delete a position ----------
+
+// Delete the selected position after HR confirms.
+async function deleteJob() {
+  const job = state.job;
+  if (!job) return;
+  const sure = await confirmDialog({
+    title: 'Delete “' + job.title + '”?',
+    message: 'The position comes off the careers page, and all its applicants and screening results are deleted with it. This can’t be undone.',
+    confirmLabel: 'Delete position',
+    danger: true,
+  });
+  if (!sure) return;
+
+  const res = await postJson('/job-delete', { job_id: job.id });
+  if (res.status === 403) return sessionExpired();
+  if (!res.ok) return setNotice($('panel-notice'), 'error', 'The position couldn’t be deleted. Please try again.');
+
+  state.jobs = state.jobs.filter((j) => j.id !== job.id);
+  saveJobsCache(state.jobs);
+  state.job = null;
+  show($('job-panel'), false);
+  show($('empty-state'), true);
+  renderJobs();
+  toast('Position deleted.');
+}
+
 // ---------- AI screening ----------
 
 // Keep the "Screen with AI" button and its notice in line with the selected position.
@@ -466,6 +572,7 @@ function syncScreening() {
   if (running) setLoadingNotice($('panel-notice'), 'Screening applicants with AI. This can take a minute…');
 }
 
+// Ask the AI to score the applicants of the selected position, then reload them.
 async function screenCandidates() {
   if (!state.job || state.screening.has(state.job.id)) return;
   const jobId = state.job.id;
@@ -478,8 +585,10 @@ async function screenCandidates() {
   if (res.status === 403) return sessionExpired();
   if (!state.job || state.job.id !== jobId) return; // HR moved to another position meanwhile
 
-  if (res.ok) setNotice($('panel-notice'), 'success', 'Screening finished. Results are up to date.');
-  else setNotice($('panel-notice'), 'error', 'Screening failed. The AI service may be busy, so please try again in a minute.');
+  if (res.ok) {
+    clearNotice($('panel-notice'));
+    toast('Screening finished. Results are up to date.');
+  } else setNotice($('panel-notice'), 'error', 'Screening failed. The AI service may be busy, so please try again in a minute.');
   await loadCandidates();
 }
 
@@ -499,6 +608,7 @@ $('job-search').addEventListener('input', renderJobs);
 
 $('reqs-toggle').addEventListener('click', toggleRequirements);
 $('screen-btn').addEventListener('click', screenCandidates);
+$('delete-btn').addEventListener('click', deleteJob);
 $('refresh-btn').addEventListener('click', () => state.job && loadCandidates());
 $('cand-search').addEventListener('input', renderCandidates);
 $('filters').addEventListener('click', setFilter);
