@@ -48,13 +48,12 @@ function onSortClick(event) {
   afterViewChange();
 }
 
-// The pager under the table: "Page 1 of 3" with Previous and Next (buttons hidden when there is one page).
+// The pager under the table: "Page 1 of 3" with Previous and Next (always shown, disabled when there is nowhere to go).
 function renderPager(page) {
   show($('pager'), Boolean(page && page.total));
   if (!page) return;
   hr.view.page = page.page;
   $('pager-text').textContent = t('pager.page', { page: page.page, pages: page.pages });
-  show($('pager-buttons'), page.pages > 1);
   $('prev-page').disabled = page.page <= 1;
   $('next-page').disabled = page.page >= page.pages;
 }
