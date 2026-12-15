@@ -2,8 +2,9 @@
 
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const canReveal = 'IntersectionObserver' in window && !reduceMotion;
-const revealObserver = canReveal ? new IntersectionObserver(onReveal, { threshold: [0, 0.15] }) : null;
+const scrollDriven = window.CSS && CSS.supports('animation-timeline: view()');
+const canReveal = !reduceMotion && (scrollDriven || 'IntersectionObserver' in window);
+const revealObserver = canReveal && !scrollDriven ? new IntersectionObserver(onReveal, { threshold: [0, 0.15] }) : null;
 
 // Show a card once 15% of it is on screen; hide it again only when it is fully off screen (not during Safari's bounce).
 function onReveal(entries) {
@@ -20,7 +21,7 @@ function isOverscrolled() {
   return window.scrollY < 0 || window.scrollY > max;
 }
 
-// Fade the given elements in each time they scroll into view, in both directions.
+// Fade the given elements in each time they scroll into view: by CSS tied to the scroll when the browser can, otherwise by the observer.
 function reveal(nodes) {
   if (!canReveal) return;
   for (const node of nodes) {
@@ -28,7 +29,7 @@ function reveal(nodes) {
     node.dataset.reveal = '1';
     node.classList.add('reveal');
   }
-  afterPaint(() => { for (const node of nodes) revealObserver.observe(node); });
+  if (revealObserver) afterPaint(() => { for (const node of nodes) revealObserver.observe(node); });
 }
 
 // Run a function once the page is visible and has painted its current state, so transitions start from it.
