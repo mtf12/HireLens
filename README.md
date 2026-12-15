@@ -16,7 +16,7 @@ An AI-assisted hiring tool built with **n8n**.
 
 Applicants pick a job, drop in their CV, and the application form fills itself in. HR opens a dashboard, presses one button, and every applicant gets a score out of 100, a short reason, and an Accepted or Rejected label.
 
-There is no traditional backend code here. The whole backend is eight n8n workflows.
+There is no traditional backend code here. The whole backend is ten n8n workflows.
 
 ## Contents
 
@@ -113,6 +113,8 @@ Autofill was moved to a smaller model at one point to save quota. It passed the 
 | 5 | `list-candidates` | HR opens a position | Returns applicants with their results, and a short-lived link to a CV |
 | 6 | `error-handler` | Any workflow fails | Logs every error and emails a link to the failed run, at most once per hour per workflow |
 | 7 | `accuracy-check` | Every week | Writes new test CVs, scores them with a fixed test set, emails a report |
+| 8 | `job-update` | HR edits a position | Checks and saves changes to a position: title, requirements, status (draft, open, closed, archived), department, work location, contract type, salary range and deadline |
+| 9 | `candidate-stage` | HR moves an applicant | Saves the applicant's hiring stage (new, screened, shortlisted, interview, offer, hired, rejected), notes and interview details. Moving someone to interview, offer, hired or rejected emails them |
 
 ### A few decisions worth knowing
 
@@ -129,6 +131,8 @@ Autofill was moved to a smaller model at one point to save quota. It passed the 
 The pages are hosted on Vercel. The backend (n8n) runs on our own server, published through a fixed ngrok address.
 
 We first deployed n8n on Render's free plan, but its 512 MB of memory wasn't enough: n8n ran out of memory as soon as it read a CV. Self-hosting gives it the memory it needs at no cost. Moving to another host later only means importing the same workflows and changing `API_BASE` in `frontend/config.js`.
+
+Supabase pauses a free project after 7 days without activity. A GitHub Action (`.github/workflows/keep-supabase-awake.yml`) reads one open position every 3 days so that never happens.
 
 ---
 
@@ -153,8 +157,8 @@ Several parts of the project look the way they do because a test showed the firs
 ```
 docs/          screenshots used in this README
 frontend/      the pages (careers, position, apply, privacy, HR), js/, css/, fonts and tests
-workflows/     the eight n8n workflows, ready to import
-database/      schema.sql for Supabase
+workflows/     the ten n8n workflows, ready to import
+database/      schema.sql for Supabase, and migrations/ for later changes
 eval/          test CVs, expected answers, and the evaluation script
 ```
 
@@ -169,7 +173,8 @@ You need: an n8n instance (local is fine), a free Supabase project, a free Groq 
 In the Supabase SQL editor, run:
 
 1. `database/schema.sql` — the main tables and the private `cvs` bucket
-2. `eval/eval_cases.sql` — the test cases (only needed for the accuracy check)
+2. `database/migrations/2026-12-15-hr-pipeline.sql` — position details, applicant stages and interview fields, and public read of open positions. It is safe to run twice, so an existing database can run it too
+3. `eval/eval_cases.sql` — the test cases (only needed for the accuracy check)
 
 Then add at least one position, either from the HR dashboard later or straight in the `jobs` table. The test cases are matched to positions by title, so for the accuracy check you need two positions named exactly `Machine Learning Engineer` and `Customer Service Representative`.
 
@@ -183,6 +188,7 @@ Create these under **Credentials**:
 | Groq | Your API key |
 | Header Auth | Name: `x-hr-key`. Value: a long random password for HR |
 | SMTP | Host `smtp.gmail.com`, port `465`, SSL on, your Gmail and app password |
+| Gmail OAuth2 | Your Gmail account. Used by `9-candidate-stage` to email applicants when their stage changes |
 
 ### 3. Workflows
 
@@ -273,12 +279,15 @@ Base URL: `https://slush-dean-caddie.ngrok-free.dev/webhook` for the live demo, 
 | GET | `/candidates?job_id=…` | HR | — | Applicants with their screening result |
 | POST | `/screen` | HR | JSON `{job_id}` | The new results |
 | GET | `/cv-link?path=…` | HR | — | `{url}` valid for 200 seconds |
+| POST | `/job-update` | HR | JSON `{job_id, …}` with only the fields to change | `{"ok": true, "job": …}` |
+| POST | `/candidate-stage` | HR | JSON `{candidate_id, …}` with only the fields to change (`stage`, `stage_reason`, `hr_notes`, `interview_at`, `interview_type`, `interviewer`, `meeting_link`, `interview_scores`, `interview_notes`) | `{"ok": true, "candidate": …}` |
 
 HR requests need the header `x-hr-key`. A wrong key gets `403`.
 
 | Code | Meaning |
 |---|---|
-| 400 | Not a PDF, or required fields are missing |
+| 400 | Not a PDF, required fields are missing, or an HR update has a wrong value (`invalid_request`, with a `message` saying which field) |
+| 404 | The position or applicant to update doesn't exist (`job_not_found`, `candidate_not_found`) |
 | 409 | The application could not be saved. Usually because this email already applied to this job (`already_applied`) |
 | 422 | It's a PDF, but not a CV |
 
@@ -293,9 +302,9 @@ The system holds personal data (names, emails, phone numbers, CVs), so security 
 | Layer | What protects it |
 |---|---|
 | **Secrets** | Every key (Supabase service role, Groq, HR key, SMTP) is an n8n credential. None of them is in the frontend, in the workflow JSON files, or in this repo. The eval script asks for the HR key at runtime and never writes it to disk |
-| **Network boundary** | The browser only talks to n8n. It never gets a database URL or key, so there is nothing to steal from the page source |
-| **Database** | Row level security is on for **every** table (`jobs`, `candidates`, `screenings`, `workflow_errors`, `eval_cases`, `eval_runs`) with no public policies. Even with the project URL and the anon key, a direct query returns nothing |
-| **Data integrity** | The database enforces the rules itself: `unique (job_id, email)` blocks double applications, `status` can only be `Accepted` or `Rejected`, `score` must be 0–100, and a candidate can have only one screening per job |
+| **Network boundary** | The browser sends everything to n8n. The one exception is the public list of open positions: with `USE_SUPABASE_JOBS` the careers page reads it straight from Supabase with the public anon key, which can only read open positions. The service role key never reaches the browser |
+| **Database** | Row level security is on for **every** table (`jobs`, `candidates`, `screenings`, `workflow_errors`, `eval_cases`, `eval_runs`) The only public policy lets anyone read positions whose status is `open`. Even with the project URL and the anon key, a direct query for applicants, results, or draft and closed positions returns nothing |
+| **Data integrity** | The database enforces the rules itself: `unique (job_id, email)` blocks double applications, `status` can only be `Accepted` or `Rejected`, `score` must be 0–100, and a candidate can have only one screening per job. Stages, job status, work location, contract type and interview type only accept their listed values, and a salary range can't start above where it ends |
 | **Files** | CVs go to a **private** bucket under a server-generated name (timestamp + random suffix), never the name the user uploaded. HR opens them through a signed link that expires after **200 seconds** |
 | **HR access** | HR endpoints use n8n Header Auth (`x-hr-key`), so a wrong key is rejected with `403` before the first node runs. In the browser the key lives in `sessionStorage` only, so it's gone when the tab closes |
 | **Input validation** | The form checks fields for convenience. n8n checks them again (PDF MIME type, required fields, `job_id`) because anyone can call the webhook directly |
