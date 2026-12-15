@@ -1,7 +1,7 @@
 // The sidebar layout: collapse it to icons only, and drag its edge to change its width (both remembered on this browser).
 
 const SIDEBAR_KEYS = { collapsed: 'cv_hr_sidebar_collapsed', width: 'cv_hr_sidebar_width' };
-const SIDEBAR_WIDTH = { min: 200, max: 480, normal: 270, step: 16 };
+const SIDEBAR_WIDTH = { min: 260, max: 480, normal: 280, step: 16 };
 
 // A value saved on this browser, or the fallback when there is none or storage is blocked.
 function readSaved(key, fallback) {

@@ -4,7 +4,7 @@ window.CV_CONFIG = {
   API_BASE: 'https://slush-dean-caddie.ngrok-free.dev/webhook',
 
   // Release version, added to every CSS and JS link. Change it on each release so browsers fetch the new files.
-  VERSION: '2026.12.15.16',
+  VERSION: '2026.12.15.17',
 
   // Read the public positions straight from Supabase instead of n8n's /jobs (HR always uses n8n).
   USE_SUPABASE_JOBS: true,
