@@ -10,6 +10,7 @@
 
 /* ===== Base ===== */
 *{box-sizing:border-box}
+html{overflow-x:clip}
 body{overflow-x:clip;margin:0;background:var(--bg);color:var(--text);font:400 16px/1.5 var(--font);-webkit-font-smoothing:antialiased}
 :lang(ar) body{line-height:1.65}
 h1,h2,h3,p{margin:0}
@@ -95,6 +96,15 @@ input,textarea,select{font:inherit;inline-size:100%;padding:11px 14px;border:1px
 input::placeholder,textarea::placeholder{color:var(--muted);opacity:.7}
 input:focus,textarea:focus,select:focus{outline:3px solid color-mix(in srgb,var(--accent) 35%,transparent);border-color:var(--accent)}
 input[type=checkbox],input[type=radio]{inline-size:auto;accent-color:var(--accent)}
+/* Checkboxes drawn by the page, so they look the same in every browser (iPhone Safari draws plain inputs as dark blobs) */
+input[type=checkbox]{-webkit-appearance:none;appearance:none;display:inline-grid;place-content:center;flex:none;inline-size:18px;block-size:18px;padding:0;margin:0;border:1.5px solid color-mix(in srgb,var(--muted) 70%,transparent);border-radius:5px;background:var(--surface);cursor:pointer;vertical-align:middle;transition:background .15s,border-color .15s}
+input[type=checkbox]:hover{border-color:var(--accent)}
+input[type=checkbox]:checked,input[type=checkbox]:indeterminate{background:var(--accent);border-color:var(--accent)}
+input[type=checkbox]:checked::after{content:"";inline-size:9px;block-size:5px;border:2px solid #fff;border-block-start:0;border-inline-end:0;transform:translateY(-1px) rotate(-45deg)}
+[dir=rtl] input[type=checkbox]:checked::after{border-inline-end:2px solid #fff;border-inline-start:0}
+input[type=checkbox]:indeterminate::after{content:"";inline-size:9px;block-size:2px;border-radius:1px;background:#fff}
+input[type=checkbox]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input[type=checkbox]:disabled{opacity:.45;cursor:default}
 textarea{min-block-size:90px;resize:vertical}
 input[type=number]{-moz-appearance:textfield;appearance:textfield}
 input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
