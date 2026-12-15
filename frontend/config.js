@@ -4,12 +4,12 @@ window.CV_CONFIG = {
   API_BASE: 'https://slush-dean-caddie.ngrok-free.dev/webhook',
 
   // Release version, added to every CSS and JS link. Change it on each release so browsers fetch the new files.
-  VERSION: '2026.12.15.10',
+  VERSION: '2026.12.15.11',
 
   // Read the public positions straight from Supabase instead of n8n's /jobs (HR always uses n8n).
-  USE_SUPABASE_JOBS: false,
-  SUPABASE_URL: '',
-  SUPABASE_ANON_KEY: '',
+  USE_SUPABASE_JOBS: true,
+  SUPABASE_URL: 'https://zbcukhcctliduxbvflce.supabase.co',
+  SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpiY3VraGNjdGxpZHV4YnZmbGNlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1NjM0MDksImV4cCI6MjExMDEzOTQwOX0.PheiGePvcMy1TfpBSEQUbZ0HV9NDDFSQKqlRHf6ov1w',
 
   // Optional error reporting: paste a Sentry DSN to turn it on.
   SENTRY_DSN: '',

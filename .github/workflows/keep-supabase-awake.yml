@@ -1,0 +1,18 @@
+# Keeps the free Supabase project awake: reads one open job every 3 days (Supabase pauses a project after 7 quiet days).
+name: Keep Supabase awake
+
+on:
+  schedule:
+    - cron: "17 6 */3 * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read one open job from Supabase
+        run: |
+          URL=$(grep -oE "SUPABASE_URL: '[^']+'" frontend/config.js | cut -d"'" -f2)
+          KEY=$(grep -oE "SUPABASE_ANON_KEY: '[^']+'" frontend/config.js | cut -d"'" -f2)
+          curl --fail --silent --show-error "$URL/rest/v1/jobs?select=id&limit=1" -H "apikey: $KEY" -H "Authorization: Bearer $KEY"

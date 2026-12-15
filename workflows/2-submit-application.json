@@ -130,6 +130,22 @@
             {
               "fieldId": "cv_path",
               "fieldValue": "={{ $json.Key }}"
+            },
+            {
+              "fieldId": "visa_status",
+              "fieldValue": "={{ $('Extract from File').item.json.body.visa_status || null }}"
+            },
+            {
+              "fieldId": "notice_period",
+              "fieldValue": "={{ $('Extract from File').item.json.body.notice_period || null }}"
+            },
+            {
+              "fieldId": "expected_salary",
+              "fieldValue": "={{ $('Extract from File').item.json.body.expected_salary || null }}"
+            },
+            {
+              "fieldId": "linkedin_url",
+              "fieldValue": "={{ $('Extract from File').item.json.body.linkedin_url || null }}"
             }
           ]
         }
@@ -207,6 +223,16 @@
               "operator": {
                 "type": "string",
                 "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "778e7d46-8ef0-4989-82ad-fb4de0fac1bf",
+              "leftValue": "={{ (() => { const body = $json.body; const allowed = (value, list) => !value || list.includes(value); return allowed(body.visa_status, ['visit', 'family_residence', 'employment_residence', 'needs_visa']) && allowed(body.notice_period, ['immediate', '1_week', '2_weeks', '1_month', '2_months_plus']) && (!body.expected_salary || Number(body.expected_salary) >= 0) && (!body.linkedin_url || String(body.linkedin_url).startsWith('https://')); })() }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
                 "singleValue": true
               }
             }
@@ -338,7 +364,7 @@
     "errorWorkflow": "eGFln5rPOl0IiNUx",
     "callerPolicy": "workflowsFromSameOwner"
   },
-  "versionId": "7e2ca7dc-f316-4211-acb2-41463619aee2",
+  "versionId": "c1db499f-382d-4524-9299-204f7b1559f0",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "51718d675df0744bcbaf923a0726fcd9e53c3c4aa671e45d38764b6c3359f352"

@@ -121,7 +121,9 @@
     {
       "parameters": {
         "model": "openai/gpt-oss-120b",
-        "options": {}
+        "options": {
+          "temperature": 0
+        }
       },
       "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
       "typeVersion": 1,
@@ -405,7 +407,7 @@
     "errorWorkflow": "eGFln5rPOl0IiNUx",
     "callerPolicy": "workflowsFromSameOwner"
   },
-  "versionId": "34512817-c8e6-44ca-a236-c551ed18e362",
+  "versionId": "f0df5ee8-b233-4899-af0e-672276976398",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "51718d675df0744bcbaf923a0726fcd9e53c3c4aa671e45d38764b6c3359f352"

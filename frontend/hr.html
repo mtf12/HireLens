@@ -45,8 +45,10 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
       </span>
       <h1 data-i18n="login.title">Sign in to HR Console</h1>
-      <p class="hint" data-i18n="login.hint">Enter your team access key to manage positions and review applicants.</p>
-      <label for="hr-key" data-i18n="login.key">Access key</label>
+      <p class="hint" data-i18n="login.hint">Enter your username and password to manage positions and review applicants.</p>
+      <label for="hr-user" data-i18n="login.user">Username</label>
+      <input id="hr-user" type="text" autocomplete="username" autocapitalize="off" required spellcheck="false" dir="ltr">
+      <label for="hr-key" data-i18n="login.key">Password</label>
       <div class="password">
         <input id="hr-key" type="password" autocomplete="current-password" required spellcheck="false">
         <button type="button" class="icon-btn" id="toggle-key" data-i18n-aria-label="login.showKey" aria-pressed="false">

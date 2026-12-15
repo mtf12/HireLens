@@ -9,7 +9,7 @@
 .login label{text-align:start}
 .login h1{font-size:28px}
 .login .hint{margin:8px 0 24px}
-.login .password{margin-block-end:16px}
+.login .password,.login #hr-user{margin-block-end:16px}
 
 /* ===== Layout and sidebar ===== */
 .layout{display:grid;grid-template-columns:270px minmax(0,1fr);min-block-size:calc(100vh - 52px)}

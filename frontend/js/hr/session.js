@@ -44,16 +44,22 @@ function showOnly(view) {
   show($('logout-btn'), view === 'dash-view');
 }
 
-// Check the key typed in the sign-in form and open the dashboard if it is valid.
+// The value sent in the x-hr-key header: "username:password".
+function accessKey(user, password) {
+  return user + ':' + password;
+}
+
+// Check the username and password typed in the sign-in form and open the dashboard if they are valid.
 async function login(event) {
   event.preventDefault();
   const notice = $('login-notice');
-  const key = $('hr-key').value.trim();
-  if (!key) {
+  const user = $('hr-user').value.trim();
+  const password = $('hr-key').value.trim();
+  if (!user || !password) {
     setNotice(notice, 'error', t('login.enterKey'));
-    return $('hr-key').focus();
+    return $(user ? 'hr-key' : 'hr-user').focus();
   }
-  hr.key = key;
+  hr.key = accessKey(user, password);
   setButtonLoading($('login-btn'), true, t('login.signingIn'));
   const valid = await checkKey();
   setButtonLoading($('login-btn'), false, t('login.signIn'));
@@ -78,7 +84,7 @@ function logout(message = '') {
   for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
   showOnly('login-view');
   setNotice($('login-notice'), 'error', message);
-  $('hr-key').focus();
+  $($('hr-user').value ? 'hr-key' : 'hr-user').focus();
 }
 
 // Sign out with a message, used whenever the server rejects the key.

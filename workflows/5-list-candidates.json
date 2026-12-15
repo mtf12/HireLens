@@ -87,7 +87,7 @@
             },
             {
               "name": "select",
-              "value": "id,created_at,full_name,email,phone,current_title,years_experience,university,degree,graduation_year,skills,cv_path,screenings(status,score,reason)"
+              "value": "id,created_at,full_name,email,phone,current_title,years_experience,university,degree,graduation_year,skills,cv_path,stage,stage_reason,stage_changed_at,hr_notes,interview_at,interview_type,interviewer,meeting_link,interview_scores,interview_notes,visa_status,notice_period,expected_salary,linkedin_url,application_count,screenings(status,score,reason)"
             },
             {
               "name": "order",
@@ -199,7 +199,7 @@
     "errorWorkflow": "eGFln5rPOl0IiNUx",
     "callerPolicy": "workflowsFromSameOwner"
   },
-  "versionId": "3f3affa2-4191-476f-a5e6-a7c24a41befa",
+  "versionId": "c6f5820b-8d77-4e5a-a335-9a09503ea7cd",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "51718d675df0744bcbaf923a0726fcd9e53c3c4aa671e45d38764b6c3359f352"

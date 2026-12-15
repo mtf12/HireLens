@@ -1,0 +1,414 @@
+{
+  "name": "9-candidate-stage",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "candidate-stage",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "03342d82-2a8b-4a52-8f27-e37bcdde81e7",
+      "name": "Webhook Candidate Stage",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "261b74f0-95cd-4219-81fb-b365eeb46596",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "1SaIYWjTqeCziuya",
+          "name": "HR Key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Checks the /candidate-stage request and builds the applicant changes to save in Supabase.\n\nconst ALLOWED_FIELDS = ['stage', 'stage_reason', 'hr_notes', 'interview_at', 'interview_type', 'interviewer', 'meeting_link', 'interview_scores', 'interview_notes'];\nconst STAGES = ['new', 'screened', 'shortlisted', 'interview', 'offer', 'hired', 'rejected'];\nconst INTERVIEW_TYPES = ['hr', 'technical'];\nconst UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;\n\n// True when every score is a whole number from 1 to 5.\nfunction isScorecard(value) {\n  if (typeof value !== 'object' || Array.isArray(value)) return false;\n  return Object.values(value).every((score) => Number.isInteger(score) && score >= 1 && score <= 5);\n}\n\n// Says why one field is wrong, or '' when its value is fine (null always clears the field).\nfunction fieldError(name, value) {\n  if (value === null) return '';\n  if (name === 'stage') return STAGES.includes(value) ? '' : 'stage must be one of ' + STAGES.join(', ');\n  if (name === 'interview_type') return INTERVIEW_TYPES.includes(value) ? '' : 'interview_type must be hr or technical';\n  if (name === 'interview_at') return !Number.isNaN(Date.parse(value)) ? '' : 'interview_at must be a date and time';\n  if (name === 'meeting_link') return /^https?:\\/\\//.test(String(value)) ? '' : 'meeting_link must start with https://';\n  if (name === 'interview_scores') return isScorecard(value) ? '' : 'interview_scores must hold scores from 1 to 5';\n  return typeof value === 'string' ? '' : name + ' must be text';\n}\n\n// The fields of the request, without candidate_id.\nfunction requestFields(body) {\n  const { candidate_id, ...fields } = body;\n  return fields;\n}\n\n// Says why the whole request is wrong, or '' when it can be saved.\nfunction requestError(body) {\n  if (!UUID_PATTERN.test(String(body.candidate_id || ''))) return 'candidate_id is missing or not valid';\n  const names = Object.keys(requestFields(body));\n  if (!names.length) return 'nothing to update';\n  const unknown = names.find((name) => !ALLOWED_FIELDS.includes(name));\n  if (unknown) return 'field not allowed: ' + unknown;\n  return names.map((name) => fieldError(name, body[name])).find((error) => error) || '';\n}\n\n// Builds what the next nodes need; a new stage also records when it changed.\nfunction buildUpdate(body) {\n  const error = requestError(body);\n  if (error) return { valid: false, error };\n  const changes = requestFields(body);\n  if ('stage' in changes) changes.stage_changed_at = new Date().toISOString();\n  return { valid: true, error: '', candidate_id: body.candidate_id, changes };\n}\n\nreturn [{ json: buildUpdate($input.first().json.body || {}) }];"
+      },
+      "id": "28b97092-99f9-441b-b6a6-7936ea86bd74",
+      "name": "Build Stage Update",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "e97c663e-e620-4323-9ca2-ed14bd871491",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c4fba6ff-6375-4867-a2eb-6ec49c1539b3",
+      "name": "Valid Update?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        448,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://zbcukhcctliduxbvflce.supabase.co/rest/v1/candidates",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "id",
+              "value": "=eq.{{ $json.candidate_id }}"
+            },
+            {
+              "name": "select",
+              "value": "id,stage,full_name,email,jobs(title)"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f84223ce-a8f8-4e45-a8dc-4937b2614c79",
+      "name": "Get Previous Candidate",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        672,
+        -112
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "YMAlSFhPlvQLq62o",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "ba20e4a8-3496-43df-a91c-386f02fc0d61",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "4a3ab89b-b147-4cc7-ae0d-2eb6cb84d087",
+      "name": "Candidate Found?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        896,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://zbcukhcctliduxbvflce.supabase.co/rest/v1/candidates?id=eq.{{ $('Build Stage Update').first().json.candidate_id }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Prefer",
+              "value": "return=representation"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Build Stage Update').first().json.changes) }}",
+        "options": {}
+      },
+      "id": "259e8aa4-8693-4fb2-a670-7ab9d887ce9b",
+      "name": "Update Candidate",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1120,
+        -208
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "YMAlSFhPlvQLq62o",
+          "name": "Supabase account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, candidate: $json }) }}",
+        "options": {}
+      },
+      "id": "62967bba-9d96-4416-a90e-7109954691bd",
+      "name": "Respond Saved",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1344,
+        -304
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Decides if the applicant gets an email about the new stage, and writes that email.\n\nconst COMPANY_NAME = 'The Hiring Team';\nconst EMAIL_STAGES = ['interview', 'offer', 'hired', 'rejected'];\nconst TIME_ZONE = 'Asia/Dubai';\n\n// True when HR moved the applicant to a new stage that needs an email.\nfunction needsEmail(changes, previousStage) {\n  return 'stage' in changes && changes.stage !== previousStage && EMAIL_STAGES.includes(changes.stage);\n}\n\n// The interview date and time in words, in UAE time.\nfunction interviewTime(value) {\n  if (!value) return 'To be confirmed';\n  return new Date(value).toLocaleString('en-GB', { timeZone: TIME_ZONE, dateStyle: 'full', timeStyle: 'short' }) + ' (UAE time)';\n}\n\n// The interview invitation.\nfunction interviewEmail(name, jobTitle, candidate) {\n  const type = candidate.interview_type === 'technical' ? 'Technical interview' : 'HR interview';\n  const lines = [\n    'Hi ' + name + ',',\n    '',\n    'Thank you for applying for the ' + jobTitle + ' position. We would like to invite you to an interview.',\n    '',\n    'Date and time: ' + interviewTime(candidate.interview_at),\n    'Interview type: ' + type,\n    'Meeting link: ' + (candidate.meeting_link || 'We will send it before the interview'),\n    '',\n    'Please reply to this email to confirm, or tell us if you need a different time.',\n  ];\n  return { subject: 'Interview invitation: ' + jobTitle, lines };\n}\n\n// The email text for each stage.\nfunction stageEmail(stage, name, jobTitle, candidate) {\n  if (stage === 'interview') return interviewEmail(name, jobTitle, candidate);\n  if (stage === 'offer') return { subject: 'Job offer: ' + jobTitle, lines: ['Hi ' + name + ',', '', 'We are pleased to tell you that we would like to offer you the ' + jobTitle + ' position.', 'We will contact you soon with the details of the offer.'] };\n  if (stage === 'hired') return { subject: 'Welcome aboard: ' + jobTitle, lines: ['Hi ' + name + ',', '', 'Congratulations! You have been hired for the ' + jobTitle + ' position.', 'We will be in touch soon about your start date and next steps.'] };\n  return { subject: 'Your application for ' + jobTitle, lines: ['Hi ' + name + ',', '', 'Thank you for your interest in the ' + jobTitle + ' position and for the time you spent on your application.', 'After careful review, we have decided to move forward with other candidates.', 'We wish you every success in your job search.'] };\n}\n\n// Builds the email for the saved applicant, or nothing when no email is needed.\nfunction buildEmail() {\n  const request = $('Build Stage Update').first().json;\n  const previous = $('Get Previous Candidate').first().json;\n  const candidate = $input.first().json;\n  if (!needsEmail(request.changes, previous.stage) || !previous.email) return [];\n  const jobTitle = (previous.jobs && previous.jobs.title) || 'the';\n  const email = stageEmail(request.changes.stage, previous.full_name, jobTitle, candidate);\n  const message = email.lines.concat(['', 'Best regards,', COMPANY_NAME]).join('\\n');\n  return [{ json: { to: previous.email, subject: email.subject, message } }];\n}\n\nreturn buildEmail();"
+      },
+      "id": "d66f0af4-03e2-443f-bbaf-b698d5d7316b",
+      "name": "Build Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        -304
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "emailType": "text",
+        "message": "={{ $json.message }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "bd29c4a1-9adb-4775-be30-8e12cd294509",
+      "name": "Send Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1792,
+        -304
+      ],
+      "webhookId": "9943d800-e425-4c3d-80f5-592318e6fabd",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "Jaa9oPVORpqiP47k",
+          "name": "Gmail account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"ok\": false, \"error\": \"save_failed\"}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "9a4bc90f-d063-4858-8e22-b3280d898f12",
+      "name": "Respond Save Failed",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1344,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"ok\": false, \"error\": \"candidate_not_found\"}",
+        "options": {
+          "responseCode": 404
+        }
+      },
+      "id": "57794a17-0fa6-4fa1-8d3e-aee5b8770a4e",
+      "name": "Respond Not Found",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1120,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, error: \"invalid_request\", message: $json.error }) }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "5d2d40de-d525-41cf-8417-a2aaafc7cc5e",
+      "name": "Respond Invalid",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        672,
+        128
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook Candidate Stage": {
+      "main": [
+        [
+          {
+            "node": "Build Stage Update",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Stage Update": {
+      "main": [
+        [
+          {
+            "node": "Valid Update?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid Update?": {
+      "main": [
+        [
+          {
+            "node": "Get Previous Candidate",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Invalid",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Previous Candidate": {
+      "main": [
+        [
+          {
+            "node": "Candidate Found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Candidate Found?": {
+      "main": [
+        [
+          {
+            "node": "Update Candidate",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Not Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Candidate": {
+      "main": [
+        [
+          {
+            "node": "Respond Saved",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Save Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond Saved": {
+      "main": [
+        [
+          {
+            "node": "Build Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Email": {
+      "main": [
+        [
+          {
+            "node": "Send Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "errorWorkflow": "eGFln5rPOl0IiNUx",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "77ec29a6-578e-4567-becf-fcd5043778da",
+  "meta": {
+    "instanceId": "51718d675df0744bcbaf923a0726fcd9e53c3c4aa671e45d38764b6c3359f352"
+  },
+  "nodeGroups": [],
+  "id": "rXau478dImQf0r07",
+  "tags": []
+}

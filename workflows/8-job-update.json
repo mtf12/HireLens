@@ -1,0 +1,306 @@
+{
+  "name": "8-job-update",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "job-update",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "d0a3b882-c499-4c8c-ad61-a295d52fc6e8",
+      "name": "Webhook Job Update",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "be5b941f-ffc2-4716-a096-a374df1377fb",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "1SaIYWjTqeCziuya",
+          "name": "HR Key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Checks the /job-update request and builds the job changes to save in Supabase.\n\nconst ALLOWED_FIELDS = ['title', 'requirements', 'status', 'department', 'work_location', 'contract_type', 'salary_min', 'salary_max', 'show_salary', 'deadline'];\nconst NOT_NULL_FIELDS = ['title', 'requirements', 'status', 'show_salary'];\nconst JOB_STATUSES = ['draft', 'open', 'closed', 'archived'];\nconst WORK_LOCATIONS = ['remote', 'onsite', 'hybrid'];\nconst CONTRACT_TYPES = ['full_time', 'part_time', 'temporary'];\nconst UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;\nconst DATE_PATTERN = /^\\d{4}-\\d{2}-\\d{2}$/;\n\n// True when the value is a non-empty piece of text.\nfunction isText(value) {\n  return typeof value === 'string' && value.trim() !== '';\n}\n\n// True when the value is a number of zero or more.\nfunction isAmount(value) {\n  return typeof value === 'number' && Number.isFinite(value) && value >= 0;\n}\n\n// Says why one field is wrong, or '' when its value is fine.\nfunction fieldError(name, value) {\n  if (value === null) return NOT_NULL_FIELDS.includes(name) ? name + ' cannot be empty' : '';\n  if (name === 'status') return JOB_STATUSES.includes(value) ? '' : 'status must be one of ' + JOB_STATUSES.join(', ');\n  if (name === 'work_location') return WORK_LOCATIONS.includes(value) ? '' : 'work_location must be one of ' + WORK_LOCATIONS.join(', ');\n  if (name === 'contract_type') return CONTRACT_TYPES.includes(value) ? '' : 'contract_type must be one of ' + CONTRACT_TYPES.join(', ');\n  if (name === 'salary_min' || name === 'salary_max') return isAmount(value) ? '' : name + ' must be a number of 0 or more';\n  if (name === 'show_salary') return typeof value === 'boolean' ? '' : 'show_salary must be true or false';\n  if (name === 'deadline') return DATE_PATTERN.test(String(value)) ? '' : 'deadline must look like 2026-12-31';\n  return isText(value) ? '' : name + ' must be text';\n}\n\n// Says why the whole request is wrong, or '' when it can be saved.\nfunction requestError(body) {\n  if (!UUID_PATTERN.test(String(body.job_id || ''))) return 'job_id is missing or not valid';\n  const fields = body.fields;\n  if (!fields || typeof fields !== 'object' || Array.isArray(fields)) return 'fields must be an object';\n  const names = Object.keys(fields);\n  if (!names.length) return 'fields is empty';\n  const unknown = names.find((name) => !ALLOWED_FIELDS.includes(name));\n  if (unknown) return 'field not allowed: ' + unknown;\n  return names.map((name) => fieldError(name, fields[name])).find((error) => error) || '';\n}\n\n// Builds what the next nodes need: valid or not, the job id and the changes.\nfunction buildUpdate(body) {\n  const error = requestError(body);\n  if (error) return { valid: false, error };\n  return { valid: true, error: '', job_id: body.job_id, changes: body.fields };\n}\n\nreturn [{ json: buildUpdate($input.first().json.body || {}) }];"
+      },
+      "id": "7afda111-8da6-4ae7-adcb-a18239c022bd",
+      "name": "Build Job Update",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "13245e55-905f-4a90-be88-95a437d58e05",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "3d4e732e-c839-4069-ba54-a61b6e8d55c5",
+      "name": "Valid Update?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        448,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://zbcukhcctliduxbvflce.supabase.co/rest/v1/jobs?id=eq.{{ $json.job_id }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Prefer",
+              "value": "return=representation"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.changes) }}",
+        "options": {}
+      },
+      "id": "ccaba8b0-403c-4c2a-bc23-f6ec01c8e3a6",
+      "name": "Update Job",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        672,
+        -112
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "YMAlSFhPlvQLq62o",
+          "name": "Supabase account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "84e11d52-6d9a-4af5-a51b-9bcbaae6c366",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "d2deb288-b9d0-4e9c-bf85-e9ff018ec24d",
+      "name": "Job Found?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        896,
+        -208
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, job: $json }) }}",
+        "options": {}
+      },
+      "id": "c911bf0b-1ace-4c1d-8691-8bcaeef1af34",
+      "name": "Respond Updated",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1120,
+        -304
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"ok\": false, \"error\": \"job_not_found\"}",
+        "options": {
+          "responseCode": 404
+        }
+      },
+      "id": "512282a1-ef1d-47e4-b532-6f9fb457555b",
+      "name": "Respond Not Found",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1120,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"ok\": false, \"error\": \"save_failed\"}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "2fbea50c-d86d-4a86-833b-5c82f4388b42",
+      "name": "Respond Save Failed",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        896,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, error: \"invalid_request\", message: $json.error }) }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "12c03b04-922b-482c-a8fd-c180140a6ae5",
+      "name": "Respond Invalid",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        672,
+        128
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook Job Update": {
+      "main": [
+        [
+          {
+            "node": "Build Job Update",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Job Update": {
+      "main": [
+        [
+          {
+            "node": "Valid Update?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid Update?": {
+      "main": [
+        [
+          {
+            "node": "Update Job",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Invalid",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Job": {
+      "main": [
+        [
+          {
+            "node": "Job Found?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Save Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Job Found?": {
+      "main": [
+        [
+          {
+            "node": "Respond Updated",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Not Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "errorWorkflow": "eGFln5rPOl0IiNUx",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "a047d139-4278-457c-b3e4-8470d6340450",
+  "meta": {
+    "instanceId": "51718d675df0744bcbaf923a0726fcd9e53c3c4aa671e45d38764b6c3359f352"
+  },
+  "nodeGroups": [],
+  "id": "bKoFjV8YhVX3hKQ1",
+  "tags": []
+}

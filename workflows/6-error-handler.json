@@ -53,16 +53,15 @@
     },
     {
       "parameters": {
-        "fromEmail": "mohammedtalaatfayez@gmail.com",
-        "toEmail": "mohammedtalaatfayez@icloud.com",
+        "sendTo": "mohammedtalaatfayez@icloud.com",
         "subject": "={{ 'CV Analysis error: ' + $('Error Trigger').item.json.workflow.name }}",
-        "emailFormat": "text",
-        "text": "=Workflow: {{ $('Error Trigger').item.json.workflow.name }}\nNode: {{ $('Error Trigger').item.json.execution.lastNodeExecuted }}\nError: {{ String($('Error Trigger').item.json.execution.error.message).slice(0, 500) }}\n\nOpen the failed execution:\n{{ $('Error Trigger').item.json.execution.url }}\n\nFurther errors from this workflow in the next hour are logged in workflow_errors but not emailed.",
+        "emailType": "text",
+        "message": "=Workflow: {{ $('Error Trigger').item.json.workflow.name }}\nNode: {{ $('Error Trigger').item.json.execution.lastNodeExecuted }}\nError: {{ String($('Error Trigger').item.json.execution.error.message).slice(0, 500) }}\n\nOpen the failed execution:\n{{ $('Error Trigger').item.json.execution.url }}\n\nFurther errors from this workflow in the next hour are logged in workflow_errors but not emailed.",
         "options": {
           "appendAttribution": false
         }
       },
-      "type": "n8n-nodes-base.emailSend",
+      "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
       "position": [
         672,
@@ -72,9 +71,9 @@
       "name": "Send Alert Email",
       "webhookId": "7c13c38a-e02e-4a8e-9166-3d747c77b502",
       "credentials": {
-        "smtp": {
-          "id": "uv9D4wuGFuwcxEum",
-          "name": "SMTP account"
+        "gmailOAuth2": {
+          "id": "Jaa9oPVORpqiP47k",
+          "name": "Gmail account"
         }
       },
       "onError": "continueRegularOutput"
@@ -207,7 +206,7 @@
     "binaryMode": "separate",
     "availableInMCP": false
   },
-  "versionId": "305fba6c-470f-496c-a10b-6cc41c60e4a6",
+  "versionId": "aeb23470-0bce-4505-af03-16febe6bcd0e",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "51718d675df0744bcbaf923a0726fcd9e53c3c4aa671e45d38764b6c3359f352"
