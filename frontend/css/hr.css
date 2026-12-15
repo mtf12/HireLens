@@ -103,13 +103,14 @@
 /* ===== Stage cards (filters) ===== */
 .stats{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:10px;padding:2px;margin-block-end:16px}
 @media(max-width:1100px){.stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
-.stat{position:relative;overflow:hidden;min-inline-size:0;display:grid;justify-items:start;gap:2px;text-align:start;background:var(--surface);color:var(--text);border:2px solid transparent;border-radius:16px;padding:14px 16px}
+.stat{position:relative;overflow:hidden;min-inline-size:0;display:grid;justify-content:stretch;justify-items:start;align-content:start;gap:2px;text-align:start;background:var(--surface);color:var(--text);border:2px solid transparent;border-radius:16px;padding:14px 16px}
 .stat:hover{background:var(--surface);transform:translateY(-2px)}
 .stat::before{content:"";position:absolute;inset-inline:16px;inset-block-start:0;block-size:3px;border-radius:0 0 3px 3px;background:var(--c);opacity:.85}
 .stat.active{border-color:var(--c)}
 .stat.st-all.active{border-color:var(--accent)}
 .stat-label{color:var(--muted);font-size:12px;font-weight:500;white-space:nowrap}
 .stat-value{font-size:24px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+@media(max-width:600px){.stats{gap:8px}.stat{padding:12px 10px;border-radius:14px;align-content:space-between}.stat::before{inset-inline:10px}.stat-label{font-size:11px;white-space:normal;line-height:1.25}.stat-value{font-size:20px}.drawer,[dir=rtl] .drawer{border-radius:0}}
 
 [data-theme=light] .stat{background:linear-gradient(180deg,color-mix(in srgb,var(--c,var(--accent)) 9%,var(--surface)),var(--surface))}
 [data-theme=light] .funnel-card{background:radial-gradient(90% 70% at 100% 0%,color-mix(in srgb,var(--indigo) 8%,transparent),transparent 70%),var(--surface)}
