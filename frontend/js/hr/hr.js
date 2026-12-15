@@ -9,8 +9,12 @@ function wireSession() {
 
 // Connect the sidebar and the position header.
 function wirePositions() {
+  setupSidebarLayout();
   $('new-job-btn').addEventListener('click', () => openJobForm('create'));
   $('job-search').addEventListener('input', renderSidebar);
+  hr.jobSort = readJobSort();
+  $('job-sort').value = hr.jobSort;
+  $('job-sort').addEventListener('change', changeJobSort);
   $('archived-btn').addEventListener('click', toggleArchived);
   $('job-form').addEventListener('submit', submitJobForm);
   wireDialog($('job-dialog'), () => jobForm.busy);

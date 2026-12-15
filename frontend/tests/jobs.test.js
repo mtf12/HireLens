@@ -40,3 +40,15 @@ test('careers filters and newest-first sort', () => {
   assert.deepEqual(jobs.sortJobs(list, 'newest').map((j) => j.id), [2, 1]);
   assert.deepEqual(jobs.sortJobs(list, 'title').map((j) => j.id), [1, 2]);
 });
+
+test('sidebar sorts: oldest, name Z–A, status with open first, newest when unknown', () => {
+  const list = [
+    { id: 1, title: 'Designer', status: 'closed', created_at: '2026-01-01' },
+    { id: 2, title: 'Engineer', status: 'draft', created_at: '2026-03-01' },
+    { id: 3, title: 'Analyst', status: 'open', created_at: '2026-02-01' },
+  ];
+  assert.deepEqual(jobs.sortJobs(list, 'oldest').map((j) => j.id), [1, 3, 2]);
+  assert.deepEqual(jobs.sortJobs(list, 'title-desc').map((j) => j.id), [2, 1, 3]);
+  assert.deepEqual(jobs.sortJobs(list, 'status').map((j) => j.id), [3, 2, 1]);
+  assert.deepEqual(jobs.sortJobs(list, 'unknown').map((j) => j.id), [2, 3, 1]);
+});

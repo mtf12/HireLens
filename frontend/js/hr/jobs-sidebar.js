@@ -1,4 +1,6 @@
-// The positions sidebar: loading positions, the list with search, archived ones and picking a position.
+// The positions sidebar: loading positions, the list with search and sort, archived ones and picking a position.
+
+const JOB_SORT_KEY = 'cv_hr_job_sort';
 
 // Show the saved positions at once, then the fresh list, and reopen the position from the address bar.
 async function loadHrJobs() {
@@ -27,12 +29,30 @@ function openJobFromView() {
   if (job) selectJob(job, true);
 }
 
-// The positions the sidebar shows: archived ones only when asked, filtered by the sidebar search.
+// The positions the sidebar shows: archived ones only when asked, filtered by the sidebar search, in the chosen order.
 function sidebarJobs() {
   const query = $('job-search').value.trim().toLowerCase();
-  return hr.jobs.filter((job) =>
+  const shown = hr.jobs.filter((job) =>
     (jobStatus(job) === 'archived') === hr.showArchived
     && (!query || String(job.title).toLowerCase().includes(query)));
+  return sortJobs(shown, hr.jobSort);
+}
+
+// The sidebar order saved last time on this browser (newest first when none).
+function readJobSort() {
+  try { return localStorage.getItem(JOB_SORT_KEY) || 'newest'; } catch { return 'newest'; }
+}
+
+// Remember the sidebar order on this browser (skipped when storage is blocked).
+function saveJobSort(order) {
+  try { localStorage.setItem(JOB_SORT_KEY, order); } catch { return; }
+}
+
+// Use the order picked in the sidebar, remember it for next time, and redraw.
+function changeJobSort() {
+  hr.jobSort = $('job-sort').value;
+  saveJobSort(hr.jobSort);
+  renderSidebar();
 }
 
 // Draw the positions list, its count and the archived switch.
@@ -59,6 +79,7 @@ function jobButton(job) {
     type: 'button',
     class: 'job-item' + (active ? ' active' : ''),
     'aria-current': active ? 'true' : null,
+    title: job.title,
     onclick: () => selectJob(job),
   },
   jobIcon(job, 'sm'),

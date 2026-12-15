@@ -1,6 +1,7 @@
 // Rules about positions: status, deadline, category, salary and the careers page filters.
 
 const JOB_STATUSES = ['draft', 'open', 'closed', 'archived'];
+const JOB_STATUS_ORDER = ['open', 'draft', 'closed', 'archived'];
 const WORK_LOCATIONS = ['remote', 'onsite', 'hybrid'];
 const CONTRACT_TYPES = ['full_time', 'part_time', 'temporary'];
 
@@ -76,12 +77,15 @@ function filterPublicJobs(jobs, filters) {
     && (!f.contractType || job.contract_type === f.contractType));
 }
 
-// A sorted copy of the positions: "newest" (default), "oldest" or "title".
+// A sorted copy of the positions: "newest" (default), "oldest", "title", "title-desc" or "status" (open first).
 function sortJobs(jobs, order) {
   const list = [...(jobs || [])];
-  if (order === 'title') return list.sort((a, b) => String(a.title).localeCompare(String(b.title)));
   const time = (job) => Date.parse(job.created_at || '') || 0;
-  return list.sort((a, b) => (order === 'oldest' ? time(a) - time(b) : time(b) - time(a)));
+  const newest = (a, b) => time(b) - time(a);
+  const byTitle = (a, b) => String(a.title).localeCompare(String(b.title));
+  const byStatus = (a, b) => JOB_STATUS_ORDER.indexOf(jobStatus(a)) - JOB_STATUS_ORDER.indexOf(jobStatus(b)) || newest(a, b);
+  const orders = { oldest: (a, b) => time(a) - time(b), title: byTitle, 'title-desc': (a, b) => byTitle(b, a), status: byStatus };
+  return list.sort(orders[order] || newest);
 }
 
 if (typeof module !== 'undefined') {

@@ -44,6 +44,19 @@ a[href^="tel:"],input[type=tel],input[type=email]{direction:ltr;unicode-bidi:iso
 .brand-mark.lg{inline-size:56px;block-size:56px;border-radius:16px;margin:0 auto 16px}
 .brand-mark.lg svg{inline-size:28px;block-size:28px}
 .tag{color:var(--muted);font-size:13px}
+/* App switcher: the brand opens a small menu to move between the careers site and the HR console */
+.switch{position:relative}
+.switch-btn{background:none;color:var(--text);padding:6px 8px;margin-inline-start:-8px;border-radius:10px;gap:10px}
+.switch-btn:hover{background:var(--soft)}
+.switch-chevron{inline-size:14px;block-size:14px;color:var(--muted);transition:transform .2s var(--ease)}
+.switch-btn[aria-expanded=true] .switch-chevron{transform:rotate(180deg)}
+.switch-menu{position:absolute;z-index:30;inset-inline-start:-8px;inset-block-start:calc(100% + 8px);min-inline-size:240px;display:grid;gap:2px;padding:6px;border-radius:14px;background:var(--surface);border:1px solid var(--line);box-shadow:0 18px 40px rgba(0,0,0,.18)}
+.switch-menu[hidden]{display:none}
+.switch-item{display:grid;grid-template-columns:18px 1fr;column-gap:8px;padding:9px 10px;border-radius:10px;color:var(--text);font-weight:600;font-size:14px}
+.switch-item::before{content:"";grid-row:span 2;align-self:center;color:var(--accent);font-weight:700}
+.switch-item[aria-current]::before{content:"\2713"}
+.switch-item small{grid-column:2;color:var(--muted);font-weight:400;font-size:12px}
+.switch-item:hover{background:var(--soft);text-decoration:none}
 .top-actions{display:flex;align-items:center;gap:6px}
 .top button{white-space:nowrap}
 .theme-btn,.lang-btn{inline-size:34px;block-size:34px;padding:0;border-radius:50%}

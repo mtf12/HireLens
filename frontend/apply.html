@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Apply for a position in minutes. Upload your CV and we fill in the application for you." data-i18n-content="meta.apply">
   <meta name="theme-color" content="#f5f5f7">
-  <title data-i18n="title.apply">Apply | CV Analysis</title>
+  <title data-i18n="title.apply">Apply | HireLens</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d1d1f'/%3E%3Cpath d='M18.5 7H11a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V11.5z M18.5 7v4.5H23 M13 17h6 M13 21h4' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <script src="config.js"></script>
   <script src="js/boot.js" data-page="apply"></script>
@@ -15,15 +15,22 @@
 <body>
   <header class="top">
     <div class="top-inner">
-      <a class="brand" href="index.html" data-i18n-aria-label="brand.home">
-        <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
-            <path d="M14 3v5h5M9 13h6M9 17h4" />
-          </svg>
-        </span>
-        <span data-i18n="brand.name">CV Analysis</span>
-      </a>
+      <div class="switch">
+        <button type="button" class="brand switch-btn" id="switch-btn" aria-haspopup="true" aria-expanded="false" aria-controls="switch-menu" data-i18n-aria-label="switch.label">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+              <path d="M14 3v5h5M9 13h6M9 17h4" />
+            </svg>
+          </span>
+          <span data-i18n="brand.name">HireLens</span>
+          <svg class="switch-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+        </button>
+        <div class="switch-menu" id="switch-menu" hidden>
+          <a class="switch-item" href="index.html" aria-current="true"><span data-i18n="switch.careers">Careers</span><small data-i18n="switch.applicant">Applicant view</small></a>
+          <a class="switch-item" href="hr.html"><span data-i18n="switch.hr">HR Console</span><small data-i18n="switch.demo">Demo</small></a>
+        </div>
+      </div>
       <span class="top-actions"><span class="tag" data-i18n="brand.careers">Careers</span></span>
     </div>
   </header>
@@ -254,7 +261,7 @@
   </main>
 
   <footer class="foot">
-    <span>&copy; <span id="year"></span> <span data-i18n="brand.name">CV Analysis</span></span>
+    <span>&copy; <span id="year"></span> <span data-i18n="brand.name">HireLens</span></span>
     <span aria-hidden="true">&middot;</span>
     <a href="privacy.html" data-i18n="footer.privacy">Privacy</a>
   </footer>

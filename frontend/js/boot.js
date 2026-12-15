@@ -8,7 +8,7 @@
 
   var CORE = ['js/lib/i18n-core.js', 'js/i18n/en.js', 'js/i18n/ar.js', 'js/lib/format.js', 'js/lib/jobs.js',
     'js/core/dom.js', 'js/core/i18n.js', 'js/core/theme.js', 'js/core/toast.js', 'js/core/dialogs.js',
-    'js/core/motion.js', 'js/core/api.js', 'js/core/job-ui.js', 'js/core/page.js'];
+    'js/core/motion.js', 'js/core/api.js', 'js/core/job-ui.js', 'js/core/app-switch.js', 'js/core/page.js'];
   var PAGES = {
     careers: { css: ['public'], js: ['js/core/jobs-source.js', 'js/public/careers-filters.js', 'js/public/careers.js'] },
     job: { css: ['public'], js: ['js/core/jobs-source.js', 'js/public/share.js', 'js/public/job-page.js'] },
@@ -22,7 +22,7 @@
         'js/hr/jobs-sidebar.js', 'js/hr/job-header.js', 'js/hr/job-form.js', 'js/hr/job-menu.js',
         'js/hr/dashboard.js', 'js/hr/filters.js', 'js/hr/table.js', 'js/hr/selection.js',
         'js/hr/stage-change.js', 'js/hr/interview.js', 'js/hr/bulk.js', 'js/hr/scorecard.js', 'js/hr/applicant-extras.js', 'js/hr/drawer.js',
-        'js/hr/screening.js', 'js/hr/compare.js', 'js/hr/export.js', 'js/hr/row-focus.js', 'js/hr/hr.js'],
+        'js/hr/screening.js', 'js/hr/compare.js', 'js/hr/export.js', 'js/hr/row-focus.js', 'js/hr/sidebar-layout.js', 'js/hr/hr.js'],
     },
   };
 

@@ -6,6 +6,7 @@ function initPage(start) {
     applyI18n();
     setupLanguageToggle();
     setupTheme();
+    setupAppSwitch();
     fillYear();
     start();
     if (window.cvPageReady) window.cvPageReady();

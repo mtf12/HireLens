@@ -11,6 +11,7 @@ const hr = {
   focusedId: null,
   drawerId: null,
   showArchived: false,
+  jobSort: 'newest',
   screeningJobs: new Set(),
 };
 
