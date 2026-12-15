@@ -4,101 +4,116 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Position details and requirements. Apply in minutes: upload your CV and we fill in the application for you.">
+  <meta name="description" content="Position details and requirements. Apply in minutes: upload your CV and we fill in the application for you." data-i18n-content="meta.job">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="CV Analysis Careers">
+  <meta property="og:title" content="Open position at CV Analysis">
+  <meta property="og:description" content="See the requirements and apply in about two minutes. Upload your CV and we fill in the application for you.">
+  <meta property="og:url" content="">
+  <meta name="twitter:card" content="summary">
   <meta name="theme-color" content="#f5f5f7">
-  <script src="theme-init.js?v=20"></script>
-  <title>Position | CV Analysis</title>
+  <title data-i18n="title.job">Position | CV Analysis</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d1d1f'/%3E%3Cpath d='M18.5 7H11a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V11.5z M18.5 7v4.5H23 M13 17h6 M13 21h4' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20">
+  <script src="config.js"></script>
+  <script src="js/boot.js" data-page="job"></script>
 </head>
 
 <body>
   <header class="top">
     <div class="top-inner">
-      <a class="brand" href="index.html" aria-label="CV Analysis careers home">
+      <a class="brand" href="index.html" data-i18n-aria-label="brand.home">
         <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-            stroke-linejoin="round">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
             <path d="M14 3v5h5M9 13h6M9 17h4" />
           </svg>
         </span>
-        <span>CV Analysis</span>
+        <span data-i18n="brand.name">CV Analysis</span>
       </a>
-      <span class="top-actions"><span class="tag">Careers</span></span>
+      <span class="top-actions"><span class="tag" data-i18n="brand.careers">Careers</span></span>
     </div>
   </header>
 
-
   <main>
-    <!-- Shown while the position is being loaded -->
-    <section id="loading-view" class="boot">
+    <section id="loading-view" class="boot center-view">
       <span class="spinner lg" aria-hidden="true"></span>
-      <span>Loading the position&hellip;</span>
+      <span data-i18n="common.loadingPosition">Loading the position&hellip;</span>
     </section>
 
-    <!-- Shown when the link has no valid position, or it could not be loaded -->
-    <section id="missing-view" hidden>
-      <div class="card empty job-missing">
-        <p class="empty-title" id="missing-title">This position isn&rsquo;t available</p>
-        <p id="missing-text">It may have been filled or closed. Have a look at the other open positions.</p>
+    <section id="missing-view" class="center-view" hidden>
+      <div class="card empty">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="7" width="18" height="13" rx="2" />
+          <path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18" />
+        </svg>
+        <p class="empty-title" id="missing-title"></p>
+        <p id="missing-text"></p>
         <div class="empty-actions">
-          <button type="button" class="ghost" id="retry-btn" hidden>Try again</button>
-          <a class="btn" href="index.html">See open positions</a>
+          <button type="button" class="ghost" id="retry-btn" data-i18n="common.tryAgain" hidden>Try again</button>
+          <a class="btn" href="index.html" data-i18n="common.seeOpen">See open positions</a>
         </div>
       </div>
     </section>
 
-    <!-- The position -->
     <article id="job-view" hidden>
-      <a class="btn link-btn" id="back-btn" href="index.html">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-          stroke-linejoin="round" aria-hidden="true">
-          <path d="M15 18l-6-6 6-6" />
-        </svg>
-        All positions
+      <a class="btn link-btn back-btn" href="index.html">
+        <svg class="flip-rtl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
+        <span data-i18n="common.allPositions">All positions</span>
       </a>
 
       <header class="job-hero">
         <div id="job-hero-icon"></div>
         <p class="hero-eyebrow" id="job-category"></p>
         <h1 id="job-title"></h1>
+        <div class="chips center" id="job-chips"></div>
         <p class="job-hero-meta" id="job-posted"></p>
-        <a class="btn large" id="apply-top" href="#">Apply now</a>
+        <div class="hero-actions">
+          <a class="btn large" id="apply-top" href="#" data-i18n="job.applyNow">Apply now</a>
+          <button type="button" class="ghost large" id="share-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" /></svg>
+            <span data-i18n="job.share">Share</span>
+          </button>
+        </div>
       </header>
 
+      <div class="job-layout">
+      <div class="job-content">
       <section class="card job-section">
-        <h2>What we&rsquo;re looking for</h2>
+        <h2 data-i18n="job.lookingFor">What we&rsquo;re looking for</h2>
         <ul class="req-list" id="job-reqs"></ul>
       </section>
 
       <section class="card job-section">
-        <h2>How applying works</h2>
+        <h2 data-i18n="job.how">How applying works</h2>
         <ol class="how-steps">
-          <li><span class="step-dot">1</span><div><strong>Upload your CV</strong><p class="hint">A PDF up to 5 MB.</p></div></li>
-          <li><span class="step-dot">2</span><div><strong>Check the form</strong><p class="hint">We fill it in from your CV. Fix anything we got wrong.</p></div></li>
-          <li><span class="step-dot">3</span><div><strong>Submit</strong><p class="hint">Our team reviews every application and replies by email.</p></div></li>
+          <li><span class="step-dot">1</span><div><strong data-i18n="job.how1">Upload your CV</strong><p class="hint" data-i18n="job.how1Text">A PDF up to 5 MB.</p></div></li>
+          <li><span class="step-dot">2</span><div><strong data-i18n="job.how2">Check the form</strong><p class="hint" data-i18n="job.how2Text">We fill it in from your CV. Fix anything we got wrong.</p></div></li>
+          <li><span class="step-dot">3</span><div><strong data-i18n="job.how3">Submit</strong><p class="hint" data-i18n="job.how3Text">Our team reviews every application and replies by email.</p></div></li>
         </ol>
       </section>
+      </div>
+
+      <aside class="card job-aside">
+        <p class="eyebrow" data-i18n="job.glance">At a glance</p>
+        <dl class="facts" id="job-facts"></dl>
+        <a class="btn large block" id="apply-aside" href="#" data-i18n="job.applyNow">Apply now</a>
+        <button type="button" class="ghost block" id="share-aside" data-i18n="job.share">Share</button>
+      </aside>
+      </div>
 
       <section class="job-cta">
-        <h2>Ready to apply?</h2>
-        <p class="hint">It takes about two minutes.</p>
-        <a class="btn large" id="apply-bottom" href="#">Apply for this position</a>
+        <h2 data-i18n="job.ready">Ready to apply?</h2>
+        <p class="hint" data-i18n="job.readyText">It takes about two minutes.</p>
+        <a class="btn large" id="apply-bottom" href="#" data-i18n="job.applyForThis">Apply for this position</a>
       </section>
     </article>
   </main>
 
   <footer class="foot">
-    <span>&copy; <span id="year"></span> CV Analysis</span>
+    <span>&copy; <span id="year"></span> <span data-i18n="brand.name">CV Analysis</span></span>
+    <span aria-hidden="true">&middot;</span>
+    <a href="privacy.html" data-i18n="footer.privacy">Privacy</a>
   </footer>
-
-  <script src="config.js?v=20"></script>
-  <script src="common.js?v=20"></script>
-  <script src="job.js?v=20"></script>
 </body>
 
 </html>

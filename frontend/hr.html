@@ -6,14 +6,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#f5f5f7">
-  <script src="theme-init.js?v=20"></script>
-  <title>HR Console | CV Analysis</title>
-  <link rel="icon"
-    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d1d1f'/%3E%3Cpath d='M18.5 7H11a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V11.5z M18.5 7v4.5H23 M13 17h6 M13 21h4' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20">
+  <title data-i18n="title.hr">HR Console | CV Analysis</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d1d1f'/%3E%3Cpath d='M18.5 7H11a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V11.5z M18.5 7v4.5H23 M13 17h6 M13 21h4' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <script src="config.js"></script>
+  <script src="js/boot.js" data-page="hr"></script>
 </head>
 
 <body>
@@ -21,210 +17,343 @@
     <div class="top-inner wide">
       <span class="brand">
         <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-            stroke-linejoin="round">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
             <path d="M14 3v5h5M9 13h6M9 17h4" />
           </svg>
         </span>
-        <span>CV Analysis</span>
-        <small>HR Console</small>
+        <span data-i18n="brand.name">CV Analysis</span>
+        <small data-i18n="brand.hr">HR Console</small>
       </span>
       <span class="top-actions">
         <button type="button" class="ghost small" id="logout-btn" hidden>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-            stroke-linejoin="round" aria-hidden="true">
-            <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11" />
-          </svg>
-          Sign out
+          <svg class="flip-rtl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11" /></svg>
+          <span data-i18n="login.signOut">Sign out</span>
         </button>
       </span>
     </div>
   </header>
 
-  <!-- Session check (shown while a saved key is verified) -->
   <main id="boot-view" class="boot" hidden>
     <span class="spinner lg" aria-hidden="true"></span>
-    <span>Restoring your session&hellip;</span>
+    <span data-i18n="login.restoring">Restoring your session&hellip;</span>
   </main>
 
-  <!-- Login -->
   <main id="login-view">
     <form id="login-form" class="card login">
       <span class="brand-mark lg" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-          stroke-linejoin="round">
-          <rect x="4" y="11" width="16" height="10" rx="2" />
-          <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-        </svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
       </span>
-      <h1>Sign in to HR Console</h1>
-      <p class="hint">Enter your team access key to manage positions and review applicants.</p>
-      <label for="hr-key">Access key</label>
+      <h1 data-i18n="login.title">Sign in to HR Console</h1>
+      <p class="hint" data-i18n="login.hint">Enter your team access key to manage positions and review applicants.</p>
+      <label for="hr-key" data-i18n="login.key">Access key</label>
       <div class="password">
         <input id="hr-key" type="password" autocomplete="current-password" required spellcheck="false">
-        <button type="button" class="icon-btn" id="toggle-key" aria-label="Show access key" aria-pressed="false">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-            stroke-linejoin="round" aria-hidden="true">
-            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
-            <circle cx="12" cy="12" r="3" />
-          </svg>
+        <button type="button" class="icon-btn" id="toggle-key" data-i18n-aria-label="login.showKey" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
         </button>
       </div>
       <div id="login-notice" class="notice error" role="alert" hidden></div>
-      <button type="submit" class="large block" id="login-btn">Sign in</button>
+      <button type="submit" class="large block" id="login-btn" data-i18n="login.signIn">Sign in</button>
     </form>
   </main>
 
-  <!-- Dashboard -->
   <main id="dash-view" class="wide" hidden>
     <div class="layout">
-      <!-- Sidebar: positions list -->
       <aside class="sidebar">
         <div class="positions-head">
           <div>
-            <div class="panel-title">Positions</div>
+            <div class="panel-title" data-i18n="jobs.title">Positions</div>
             <div class="sub" id="job-count"></div>
           </div>
-          <button type="button" class="small" id="new-job-btn">+ New</button>
+          <button type="button" class="small" id="new-job-btn" data-i18n="jobs.new">+ New</button>
         </div>
         <label class="search" for="job-search">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
-          <span class="sr-only">Filter positions</span>
-          <input id="job-search" type="search" placeholder="Filter positions" autocomplete="off">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+          <span class="sr-only" data-i18n="jobs.filter">Filter positions</span>
+          <input id="job-search" type="search" placeholder="Filter positions" data-i18n-placeholder="jobs.filter" autocomplete="off">
         </label>
-        <nav id="job-list" class="job-nav" aria-label="Positions"></nav>
+        <nav id="job-list" class="job-nav" data-i18n-aria-label="jobs.title"></nav>
+        <button type="button" class="link-btn small archived-btn" id="archived-btn" hidden></button>
       </aside>
 
       <section class="content">
         <div id="empty-state" class="card empty">
-          <p class="empty-title">Select a position</p>
-          <p>Choose a position from the sidebar to see its applicants, or create a new one.</p>
+          <p class="empty-title" data-i18n="panel.selectTitle">Select a position</p>
+          <p data-i18n="panel.selectText">Choose a position from the sidebar to see its applicants, or create a new one.</p>
         </div>
 
         <div id="job-panel" hidden>
           <div class="toolbar">
             <div class="toolbar-text">
-              <div class="eyebrow">Position</div>
+              <div class="eyebrow-row"><span class="eyebrow" data-i18n="panel.position">Position</span><span id="panel-status"></span></div>
               <h1 id="panel-title"></h1>
+              <div class="chips" id="panel-chips"></div>
               <p class="reqs clamp" id="panel-reqs"></p>
-              <button type="button" class="link-btn small" id="reqs-toggle" hidden>Show full requirements</button>
+              <button type="button" class="link-btn small" id="reqs-toggle" hidden></button>
             </div>
             <div class="toolbar-actions">
-              <button type="button" class="ghost danger" id="delete-btn">Delete</button>
-              <button type="button" class="ghost" id="refresh-btn">Refresh</button>
-              <button type="button" id="screen-btn" disabled>Screen with AI</button>
+              <div class="menu-wrap">
+                <button type="button" class="ghost icon-only" id="menu-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="job-menu" data-i18n-aria-label="menu.more">
+                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" /></svg>
+                </button>
+                <div class="menu" id="job-menu" role="menu" hidden></div>
+              </div>
+              <button type="button" class="ghost" id="refresh-btn" data-i18n="panel.refresh">Refresh</button>
+              <button type="button" class="ghost" id="export-btn" data-i18n="panel.export">Export CSV</button>
+              <button type="button" id="screen-btn" disabled data-i18n="panel.screen">Screen with AI</button>
             </div>
           </div>
 
-          <!-- Stat cards: clicking one filters the table -->
-          <div class="stats" id="stats">
-            <button type="button" class="stat all" data-filter="all">
-              <span class="stat-label">All applicants</span><span class="stat-value" id="stat-total">&ndash;</span>
-            </button>
-            <button type="button" class="stat accepted" data-filter="accepted">
-              <span class="stat-label">Accepted</span><span class="stat-value" id="stat-accepted">&ndash;</span>
-            </button>
-            <button type="button" class="stat interview" data-filter="interview">
-              <span class="stat-label">Interview</span><span class="stat-value" id="stat-interview">&ndash;</span>
-            </button>
-            <button type="button" class="stat rejected" data-filter="rejected">
-              <span class="stat-label">Rejected</span><span class="stat-value" id="stat-rejected">&ndash;</span>
-            </button>
-            <button type="button" class="stat pending" data-filter="pending">
-              <span class="stat-label">Not screened</span><span class="stat-value" id="stat-pending">&ndash;</span>
-            </button>
+          <div class="card progress-card" id="screen-progress" hidden>
+            <div class="progress-head"><span class="spinner" aria-hidden="true"></span><span id="screen-progress-text" role="status"></span></div>
+            <div class="progress-bar"><span class="progress-fill" id="screen-progress-fill"></span></div>
           </div>
 
-          <div id="panel-notice" class="notice info" role="status" aria-live="polite" hidden></div>
+          <div class="overview">
+            <div class="card score-card" id="score-card">
+              <h2 class="card-title" data-i18n="kpi.average">Average score</h2>
+              <div class="score-ring" id="score-ring" aria-hidden="true"><span class="score-ring-value" id="kpi-average">&ndash;</span><span class="score-ring-max">/100</span></div>
+              <p class="score-card-note" id="kpi-average-note"></p>
+            </div>
+            <div class="card funnel-card">
+              <h2 class="card-title" data-i18n="funnel.title">Pipeline</h2>
+              <div class="funnel" id="funnel"></div>
+            </div>
+          </div>
 
-          <div class="card table-card">
+          <div class="stats" id="stage-cards" role="group" data-i18n-aria-label="filters.byStage"></div>
+
+          <div class="card table-card" id="table-card">
             <div class="table-tools">
-              <div class="segmented" role="group" aria-label="Filter by result" id="filters">
-                <button type="button" data-filter="all" class="all active" aria-pressed="true">
-                  All <span class="seg-count" data-count="all">0</span>
-                </button>
-                <button type="button" data-filter="accepted" class="accepted" aria-pressed="false">
-                  Accepted <span class="seg-count" data-count="accepted">0</span>
-                </button>
-                <button type="button" data-filter="interview" class="interview" aria-pressed="false">
-                  Interview <span class="seg-count" data-count="interview">0</span>
-                </button>
-                <button type="button" data-filter="rejected" class="rejected" aria-pressed="false">
-                  Rejected <span class="seg-count" data-count="rejected">0</span>
-                </button>
-                <button type="button" data-filter="pending" class="pending" aria-pressed="false">
-                  Not screened <span class="seg-count" data-count="pending">0</span>
-                </button>
-              </div>
               <label class="search" for="cand-search">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                  stroke-linejoin="round" aria-hidden="true">
-                  <circle cx="11" cy="11" r="7" />
-                  <path d="M20 20l-3.5-3.5" />
-                </svg>
-                <span class="sr-only">Search applicants</span>
-                <input id="cand-search" type="search" placeholder="Search name, email, skills" autocomplete="off">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+                <span class="sr-only" data-i18n="filters.search">Search applicants</span>
+                <input id="cand-search" type="search" placeholder="Search name, email, skills" data-i18n-placeholder="filters.search" autocomplete="off">
               </label>
+              <button type="button" class="ghost small filters-btn" id="filters-btn" aria-expanded="false" aria-controls="advanced-filters">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
+                <span data-i18n="filters.more">Filters</span>
+              </button>
+            </div>
+            <div class="advanced" id="advanced-filters" hidden>
+              <div class="range">
+                <span class="range-label" data-i18n="filters.score">Score (0–100)</span>
+                <input id="f-score-min" type="number" min="0" max="100" inputmode="numeric" placeholder="Min" data-i18n-placeholder="filters.min" data-i18n-aria-label="filters.scoreMin">
+                <span aria-hidden="true">–</span>
+                <input id="f-score-max" type="number" min="0" max="100" inputmode="numeric" placeholder="Max" data-i18n-placeholder="filters.max" data-i18n-aria-label="filters.scoreMax">
+              </div>
+              <div class="range">
+                <span class="range-label" data-i18n="filters.experience">Years of experience</span>
+                <input id="f-exp-min" type="number" min="0" max="60" step="0.5" inputmode="decimal" placeholder="Min" data-i18n-placeholder="filters.min" data-i18n-aria-label="filters.expMin">
+                <span aria-hidden="true">–</span>
+                <input id="f-exp-max" type="number" min="0" max="60" step="0.5" inputmode="decimal" placeholder="Max" data-i18n-placeholder="filters.max" data-i18n-aria-label="filters.expMax">
+              </div>
+              <div class="range skills-filter">
+                <label class="range-label" for="f-skills" data-i18n="filters.skills">Skills (any of)</label>
+                <input id="f-skills" type="text" placeholder="Python, SQL" data-i18n-placeholder="filters.skillsPlaceholder" autocomplete="off">
+              </div>
+              <button type="button" class="link-btn small" id="filters-reset" data-i18n="filters.reset">Clear filters</button>
             </div>
             <div class="table-wrap">
-              <table>
+              <table id="cand-table">
                 <thead>
                   <tr>
-                    <th scope="col" class="col-num">No.</th>
-                    <th scope="col">Candidate</th>
-                    <th scope="col">Profile</th>
-                    <th scope="col">Result</th>
-                    <th scope="col">AI reasoning</th>
-                    <th scope="col"><span class="sr-only">CV</span></th>
+                    <th scope="col" class="col-check"><input type="checkbox" id="select-page" data-i18n-aria-label="selection.page"></th>
+                    <th scope="col" aria-sort="none"><button type="button" class="sort-btn" data-sort="name"><span data-i18n="col.candidate">Candidate</span> <span class="sort-arrow" aria-hidden="true"></span></button></th>
+                    <th scope="col" aria-sort="none"><button type="button" class="sort-btn" data-sort="experience"><span data-i18n="col.profile">Profile</span> <span class="sort-arrow" aria-hidden="true"></span></button></th>
+                    <th scope="col" aria-sort="none"><button type="button" class="sort-btn" data-sort="applied"><span data-i18n="col.applied">Applied</span> <span class="sort-arrow" aria-hidden="true"></span></button></th>
+                    <th scope="col" data-i18n="col.stage">Stage</th>
+                    <th scope="col" aria-sort="none"><button type="button" class="sort-btn" data-sort="score"><span data-i18n="col.score">Score</span> <span class="sort-arrow" aria-hidden="true"></span></button></th>
+                    <th scope="col" class="col-reason" data-i18n="col.reason">AI reasoning</th>
+                    <th scope="col"><span class="sr-only" data-i18n="col.cv">CV</span></th>
                   </tr>
                 </thead>
                 <tbody id="cand-body"></tbody>
               </table>
             </div>
+            <div class="pager" id="pager" hidden>
+              <span class="sub" id="pager-text" aria-live="polite"></span>
+              <span class="pager-buttons" id="pager-buttons">
+                <button type="button" class="ghost small" id="prev-page" data-i18n="pager.prev">Previous</button>
+                <button type="button" class="ghost small" id="next-page" data-i18n="pager.next">Next</button>
+              </span>
+            </div>
           </div>
         </div>
       </section>
     </div>
+
+    <div class="bulk-bar" id="bulk-bar" role="region" data-i18n-aria-label="bulk.region" hidden>
+      <span class="bulk-count" id="bulk-count"></span>
+      <select id="bulk-stage" data-i18n-aria-label="bulk.moveTo"></select>
+      <button type="button" class="small" id="bulk-move-btn" data-i18n="bulk.move">Move</button>
+      <button type="button" class="small danger-solid" id="bulk-reject-btn" data-i18n="bulk.reject">Reject</button>
+      <button type="button" class="ghost small" id="compare-btn" data-i18n="bulk.compare">Compare</button>
+      <button type="button" class="icon-btn" id="bulk-clear-btn" data-i18n-aria-label="bulk.clear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+    </div>
   </main>
 
-  <!-- New position dialog -->
   <dialog id="job-dialog" aria-labelledby="job-dialog-title">
     <form id="job-form" novalidate>
       <div class="dialog-head">
         <div>
-          <h2 id="job-dialog-title">New position</h2>
-          <p class="hint">It is published on the careers page right away.</p>
+          <h2 id="job-dialog-title"></h2>
+          <p class="hint" id="job-dialog-hint"></p>
         </div>
-        <button type="button" class="icon-btn" id="job-cancel-x" aria-label="Close">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-            stroke-linejoin="round" aria-hidden="true">
-            <path d="M6 6l12 12M18 6L6 18" />
-          </svg>
-        </button>
+        <button type="button" class="icon-btn" data-close data-i18n-aria-label="common.close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
       </div>
       <div class="dialog-body">
-        <label for="job-title">Job title <span class="req">*</span></label>
-        <input id="job-title" required maxlength="140" placeholder="e.g. Senior Backend Engineer">
-        <label for="job-reqs" class="mt">Requirements <span class="req">*</span></label>
-        <textarea id="job-reqs" required rows="6"
-          placeholder="List the skills, experience and education you are looking for. The AI screening compares applicants against this text."></textarea>
+        <label for="jf-title"><span data-i18n="jobForm.jobTitle">Job title</span> <span class="req">*</span></label>
+        <input id="jf-title" required maxlength="140" placeholder="e.g. Senior Backend Engineer" data-i18n-placeholder="jobForm.titlePlaceholder">
+        <label for="jf-requirements" class="mt"><span data-i18n="jobForm.requirements">Requirements</span> <span class="req">*</span></label>
+        <textarea id="jf-requirements" required rows="6" data-i18n-placeholder="jobForm.reqsPlaceholder"></textarea>
+        <div class="grid mt">
+          <div>
+            <label for="jf-department" data-i18n="jobForm.department">Department</label>
+            <input id="jf-department" maxlength="80" data-i18n-placeholder="jobForm.departmentPlaceholder">
+          </div>
+          <div>
+            <label for="jf-status" data-i18n="jobForm.status">Status</label>
+            <select id="jf-status">
+              <option value="draft" data-i18n="status.draft">Draft</option>
+              <option value="open" data-i18n="status.open">Open</option>
+              <option value="closed" data-i18n="status.closed">Closed</option>
+            </select>
+          </div>
+          <div>
+            <label for="jf-work_location" data-i18n="jobForm.location">Work location</label>
+            <select id="jf-work_location">
+              <option value="" data-i18n="jobForm.notSet">Not set</option>
+              <option value="remote" data-i18n="location.remote">Remote</option>
+              <option value="onsite" data-i18n="location.onsite">On-site</option>
+              <option value="hybrid" data-i18n="location.hybrid">Hybrid</option>
+            </select>
+          </div>
+          <div>
+            <label for="jf-contract_type" data-i18n="jobForm.contract">Contract</label>
+            <select id="jf-contract_type">
+              <option value="" data-i18n="jobForm.notSet">Not set</option>
+              <option value="full_time" data-i18n="contract.full_time">Full-time</option>
+              <option value="part_time" data-i18n="contract.part_time">Part-time</option>
+              <option value="temporary" data-i18n="contract.temporary">Temporary</option>
+            </select>
+          </div>
+          <div>
+            <label for="jf-salary_min" data-i18n="jobForm.salaryMin">Salary from</label>
+            <input id="jf-salary_min" type="number" min="0" step="1" inputmode="numeric">
+          </div>
+          <div>
+            <label for="jf-salary_max" data-i18n="jobForm.salaryMax">Salary to</label>
+            <input id="jf-salary_max" type="number" min="0" step="1" inputmode="numeric">
+          </div>
+          <label class="check full" for="jf-show_salary">
+            <input type="checkbox" id="jf-show_salary">
+            <span data-i18n="jobForm.showSalary">Show the salary on the careers page</span>
+          </label>
+          <div>
+            <label for="jf-deadline" data-i18n="jobForm.deadline">Application deadline</label>
+            <input id="jf-deadline" type="date">
+          </div>
+        </div>
         <div id="job-notice" class="notice error" role="alert" hidden></div>
       </div>
       <div class="dialog-foot">
-        <button type="button" class="ghost" id="job-cancel">Cancel</button>
-        <button type="submit" id="job-btn">Publish position</button>
+        <button type="button" class="ghost" data-close data-i18n="common.cancel">Cancel</button>
+        <button type="submit" id="job-btn"></button>
       </div>
     </form>
   </dialog>
 
-  <footer class="foot">
-    <span>&copy; <span id="year"></span> CV Analysis &middot; HR Console</span>
-  </footer>
+  <dialog id="reason-dialog" class="small-dialog" aria-labelledby="reason-title">
+    <form id="reason-form">
+      <div class="dialog-head">
+        <div>
+          <h2 id="reason-title"></h2>
+          <p class="hint" id="reason-who"></p>
+        </div>
+        <button type="button" class="icon-btn" data-close data-i18n-aria-label="common.close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+      </div>
+      <div class="dialog-body">
+        <label for="reason-text" data-i18n="reason.label">Reason (optional)</label>
+        <textarea id="reason-text" rows="3" maxlength="500" data-i18n-placeholder="reason.placeholder"></textarea>
+      </div>
+      <div class="dialog-foot">
+        <button type="button" class="ghost" data-close data-i18n="common.cancel">Cancel</button>
+        <button type="submit" data-i18n="reason.save">Move</button>
+      </div>
+    </form>
+  </dialog>
 
-  <script src="config.js?v=20"></script>
-  <script src="common.js?v=20"></script>
-  <script src="hr.js?v=20"></script>
+  <dialog id="interview-dialog" class="small-dialog" aria-labelledby="interview-title">
+    <form id="interview-form">
+      <div class="dialog-head">
+        <div>
+          <h2 id="interview-title" data-i18n="interview.dialogTitle">Interview</h2>
+          <p class="hint" id="interview-who"></p>
+        </div>
+        <button type="button" class="icon-btn" data-close data-i18n-aria-label="common.close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+      </div>
+      <div class="dialog-body">
+        <div class="grid">
+          <div class="full">
+            <label for="iv-at"><span data-i18n="interview.at">Date and time</span> <span class="req">*</span></label>
+            <input id="iv-at" type="datetime-local" required>
+          </div>
+          <div>
+            <label for="iv-type" data-i18n="interview.typeLabel">Type</label>
+            <select id="iv-type">
+              <option value="hr" data-i18n="interview.type.hr">HR interview</option>
+              <option value="technical" data-i18n="interview.type.technical">Technical interview</option>
+            </select>
+          </div>
+          <div>
+            <label for="iv-interviewer" data-i18n="interview.interviewer">Interviewer</label>
+            <input id="iv-interviewer" maxlength="120">
+          </div>
+          <div class="full">
+            <label for="iv-link" data-i18n="interview.link">Meeting link</label>
+            <input id="iv-link" type="url" maxlength="500" placeholder="https://">
+          </div>
+        </div>
+        <div id="interview-notice" class="notice error" role="alert" hidden></div>
+      </div>
+      <div class="dialog-foot">
+        <button type="button" class="ghost" data-close data-i18n="common.cancel">Cancel</button>
+        <button type="submit" data-i18n="interview.save">Save interview</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="drawer" class="drawer" aria-labelledby="drawer-title">
+    <div class="drawer-head">
+      <span id="drawer-avatar" class="avatar lg" aria-hidden="true"></span>
+      <div class="drawer-who">
+        <h2 id="drawer-title"></h2>
+        <div class="drawer-sub" id="drawer-sub"></div>
+      </div>
+      <div class="drawer-nav">
+        <button type="button" class="icon-btn" id="drawer-prev" data-i18n-aria-label="drawer.prev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 15l-6-6-6 6" /></svg></button>
+        <button type="button" class="icon-btn" id="drawer-next" data-i18n-aria-label="drawer.next"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg></button>
+        <button type="button" class="icon-btn" id="drawer-close" data-i18n-aria-label="common.close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+      </div>
+    </div>
+    <div class="drawer-body" id="drawer-body"></div>
+  </dialog>
+
+  <dialog id="compare-dialog" class="compare-dialog" aria-labelledby="compare-title">
+    <div class="dialog-head">
+      <h2 id="compare-title" data-i18n="compare.dialogTitle">Compare applicants</h2>
+      <button type="button" class="icon-btn" data-close data-i18n-aria-label="common.close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+    </div>
+    <div class="dialog-body table-wrap">
+      <table class="compare-table" id="compare-table"></table>
+    </div>
+  </dialog>
+
+  <footer class="foot">
+    <span>&copy; <span id="year"></span> <span data-i18n="brand.name">CV Analysis</span> &middot; <span data-i18n="brand.hr">HR Console</span></span>
+  </footer>
 </body>
 
 </html>

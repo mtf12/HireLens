@@ -152,7 +152,7 @@ Several parts of the project look the way they do because a test showed the firs
 
 ```
 docs/          screenshots used in this README
-frontend/      the three pages, their scripts and the stylesheet
+frontend/      the pages (careers, position, apply, privacy, HR), js/, css/, fonts and tests
 workflows/     the eight n8n workflows, ready to import
 database/      schema.sql for Supabase
 eval/          test CVs, expected answers, and the evaluation script
@@ -195,20 +195,52 @@ Create these under **Credentials**:
 
 ### 4. Frontend
 
-Set the webhook address in `frontend/config.js`:
+The frontend is plain HTML, CSS and JavaScript. There is no build step and nothing to install.
 
-```js
-API_BASE: 'http://localhost:5678/webhook'
+**Run it in VS Code**
+
+1. Install the **Live Server** extension (by Ritwick Dey).
+2. Open the `frontend` folder in VS Code (*File → Open Folder…*).
+3. Right-click `index.html` and choose **Open with Live Server**.
+
+- Careers page: http://127.0.0.1:5500/index.html
+- HR dashboard: http://127.0.0.1:5500/hr.html
+
+Without VS Code, any static server works: `cd frontend && python3 -m http.server 8080`.
+
+**Settings in `frontend/config.js`**
+
+| Field | What it does |
+|---|---|
+| `API_BASE` | Address of the n8n webhooks, e.g. `http://localhost:5678/webhook` |
+| `VERSION` | Added to every CSS and JS link as `?v=`. Change it on every release so browsers load the new files |
+| `USE_SUPABASE_JOBS` | `true` reads the public positions straight from Supabase instead of n8n's `/jobs`. HR always uses n8n |
+| `SUPABASE_URL` | Your project URL, e.g. `https://xxxx.supabase.co` (only with `USE_SUPABASE_JOBS`) |
+| `SUPABASE_ANON_KEY` | The public anon key (never the service role key). Row Level Security must allow reading open jobs |
+| `SENTRY_DSN` | Optional. Paste a Sentry DSN to report browser errors; leave it empty to turn Sentry off |
+
+**How the code is organised**
+
+```
+frontend/
+  index.html  job.html  apply.html  privacy.html  hr.html
+  config.js          settings above
+  js/boot.js         sets theme and language before the first paint, then loads the page's CSS and scripts
+  js/lib/            pure logic with no DOM (stages, filters, sort, pages, CSV, …); the tests cover these
+  js/core/           shared helpers: DOM, API, toasts, dialogs, motion, translations, theme
+  js/i18n/           en.js and ar.js, the texts of every page
+  js/public/         careers, position page, apply form
+  js/hr/             the HR console, one file per feature (table, drawer, filters, bulk, screening, …)
+  css/               base.css (shared), public.css, hr.css
+  assets/fonts/      Inter, self-hosted
+  tests/             node --test files
 ```
 
-Then serve the folder:
+**Run the tests** (Node 18 or newer, no packages needed):
 
 ```bash
-cd frontend && python3 -m http.server 8080
+cd frontend && node --test
 ```
-
-- Careers page: http://localhost:8080
-- HR dashboard: http://localhost:8080/hr.html
 
 ### 5. Put it online (optional)
 

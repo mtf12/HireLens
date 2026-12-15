@@ -4,267 +4,260 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Apply for a position in minutes. Upload your CV and we fill in the application for you.">
+  <meta name="description" content="Apply for a position in minutes. Upload your CV and we fill in the application for you." data-i18n-content="meta.apply">
   <meta name="theme-color" content="#f5f5f7">
-  <script src="theme-init.js?v=20"></script>
-  <title>Apply | CV Analysis</title>
+  <title data-i18n="title.apply">Apply | CV Analysis</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d1d1f'/%3E%3Cpath d='M18.5 7H11a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V11.5z M18.5 7v4.5H23 M13 17h6 M13 21h4' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20">
+  <script src="config.js"></script>
+  <script src="js/boot.js" data-page="apply"></script>
 </head>
 
 <body>
   <header class="top">
     <div class="top-inner">
-      <a class="brand" href="index.html" aria-label="CV Analysis careers home">
+      <a class="brand" href="index.html" data-i18n-aria-label="brand.home">
         <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-            stroke-linejoin="round">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
             <path d="M14 3v5h5M9 13h6M9 17h4" />
           </svg>
         </span>
-        <span>CV Analysis</span>
+        <span data-i18n="brand.name">CV Analysis</span>
       </a>
-      <span class="top-actions"><span class="tag">Careers</span></span>
+      <span class="top-actions"><span class="tag" data-i18n="brand.careers">Careers</span></span>
     </div>
   </header>
 
-
   <main>
-    <!-- Shown while the position is being loaded -->
-    <section id="loading-view" class="boot">
+    <section id="loading-view" class="boot center-view">
       <span class="spinner lg" aria-hidden="true"></span>
-      <span>Loading the position&hellip;</span>
+      <span data-i18n="common.loadingPosition">Loading the position&hellip;</span>
     </section>
 
-    <!-- Shown when the link has no valid position, or the position could not be loaded -->
-    <section id="missing-view" hidden>
+    <section id="missing-view" class="center-view" hidden>
       <div class="card empty">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
-          stroke-linejoin="round" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <rect x="3" y="7" width="18" height="13" rx="2" />
           <path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18" />
         </svg>
         <p class="empty-title" id="missing-title"></p>
         <p id="missing-text"></p>
         <div class="empty-actions">
-          <button type="button" class="ghost" id="retry-btn" hidden>Try again</button>
-          <a class="btn" href="index.html">See open positions</a>
+          <button type="button" class="ghost" id="retry-btn" data-i18n="common.tryAgain" hidden>Try again</button>
+          <a class="btn" href="index.html" data-i18n="common.seeOpen">See open positions</a>
         </div>
       </div>
     </section>
 
-    <!-- The application form: job summary on the left, form on the right -->
     <section id="apply-view" hidden>
-      <a class="btn link-btn" id="back-btn" href="index.html">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-          stroke-linejoin="round" aria-hidden="true">
-          <path d="M15 18l-6-6 6-6" />
-        </svg>
-        All positions
+      <a class="btn link-btn back-btn" href="index.html">
+        <svg class="flip-rtl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
+        <span data-i18n="common.allPositions">All positions</span>
       </a>
 
       <div class="apply-wrap">
-        <!-- The position, a short look at the requirements, and where the applicant is -->
         <header class="apply-head">
           <div id="apply-icon"></div>
-          <div class="eyebrow">Applying for</div>
+          <div class="eyebrow" data-i18n="apply.applyingFor">Applying for</div>
           <h1 id="apply-title"></h1>
+          <div class="chips center" id="apply-chips"></div>
           <p class="reqs-preview" id="apply-reqs"></p>
-          <a class="link-btn reqs-link" id="reqs-link" href="index.html">Read the full description ›</a>
-
-          <ol class="steps" id="steps" aria-label="Application progress">
-            <li data-step="1"><span class="step-dot">1</span><span class="step-text"><strong>Upload CV</strong></span></li>
-            <li data-step="2"><span class="step-dot">2</span><span class="step-text"><strong>Review details</strong></span></li>
-            <li data-step="3"><span class="step-dot">3</span><span class="step-text"><strong>Submit</strong></span></li>
+          <a class="link-btn reqs-link" id="reqs-link" href="index.html" data-i18n="apply.fullDescription">Read the full description ›</a>
+          <ol class="steps" id="steps" data-i18n-aria-label="apply.progress">
+            <li data-step="1"><span class="step-dot">1</span><span class="step-text"><strong data-i18n="apply.step1">Upload CV</strong></span></li>
+            <li data-step="2"><span class="step-dot">2</span><span class="step-text"><strong data-i18n="apply.step2">Review details</strong></span></li>
+            <li data-step="3"><span class="step-dot">3</span><span class="step-text"><strong data-i18n="apply.step3">Submit</strong></span></li>
           </ol>
         </header>
 
-        <div>
-          <!-- Upload a CV and let the AI fill in the form -->
-          <div class="card">
-            <div class="card-head">
-              <span class="icon-badge" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                  stroke-linejoin="round">
-                  <path
-                    d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" />
-                </svg>
-              </span>
-              <div>
-                <h2>Start with your CV</h2>
-                <p class="hint">Optional. We fill in the form from it and attach it to your application.</p>
-              </div>
+        <div class="apply-main">
+        <div class="card">
+          <div class="card-head">
+            <span class="icon-badge" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" /></svg>
+            </span>
+            <div>
+              <h2 data-i18n="apply.cvTitle">Start with your CV</h2>
+              <p class="hint" data-i18n="apply.cvHint">Optional. We fill in the form from it and attach it to your application.</p>
             </div>
-            <div id="drop-top" class="dropzone" tabindex="0" role="button"
-              aria-label="Upload your CV to autofill the form">
-              <span class="dz-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
-                  stroke-linejoin="round">
-                  <path d="M12 16V4M7 9l5-5 5 5M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
-                </svg>
-              </span>
-              <strong>Drop your CV here to autofill the form</strong>
-              <span><u>Click to browse</u> &middot; PDF only, up to 5 MB</span>
-              <input type="file" id="input-top" accept="application/pdf,.pdf" hidden>
+          </div>
+          <div id="drop-top" class="dropzone" tabindex="0" role="button" data-i18n-aria-label="apply.dropTopLabel">
+            <span class="dz-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" /></svg></span>
+            <strong data-i18n="apply.dropTop">Drop your CV here to autofill the form</strong>
+            <span data-i18n="apply.dropTopHint">Click to browse · PDF only, up to 5 MB</span>
+            <input type="file" id="input-top" accept="application/pdf,.pdf" hidden>
+          </div>
+          <div id="chip-top" class="file-chip" hidden>
+            <span class="file-icon" aria-hidden="true">PDF</span>
+            <span class="file-meta"><strong id="name-top"></strong><span id="size-top"></span></span>
+            <span class="file-actions">
+              <button type="button" class="ghost small" id="refill-btn" data-i18n="apply.refill">Refill form</button>
+              <button type="button" class="ghost small danger" id="remove-top" data-i18n="common.remove">Remove</button>
+            </span>
+          </div>
+          <div id="fill-notice" class="notice info" role="status" aria-live="polite" hidden></div>
+        </div>
+
+        <form id="apply-form" class="card" novalidate>
+          <div class="card-head">
+            <span class="icon-badge" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>
+            </span>
+            <div>
+              <h2 data-i18n="apply.detailsTitle">Your details</h2>
+              <p class="hint"><span data-i18n="apply.requiredHint">Fields marked with * are required.</span></p>
             </div>
-            <div id="chip-top" class="file-chip" hidden>
-              <span class="file-icon" aria-hidden="true">PDF</span>
-              <span class="file-meta">
-                <strong id="name-top"></strong>
-                <span id="size-top"></span>
-              </span>
-              <span class="file-actions">
-                <button type="button" class="ghost small" id="refill-btn">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                    stroke-linejoin="round" aria-hidden="true">
-                    <path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" />
-                  </svg>
-                  Refill form
-                </button>
-                <button type="button" class="ghost small danger" id="remove-top">Remove</button>
-              </span>
-            </div>
-            <div id="fill-notice" class="notice info" role="status" aria-live="polite" hidden></div>
           </div>
 
-          <form id="apply-form" class="card" novalidate>
-            <div class="card-head">
-              <span class="icon-badge" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                  stroke-linejoin="round">
-                  <circle cx="12" cy="8" r="4" />
-                  <path d="M4 21a8 8 0 0 1 16 0" />
-                </svg>
-              </span>
-              <div>
-                <h2>Your details</h2>
-                <p class="hint">Fields marked with <span class="req">*</span> are required.</p>
-              </div>
-            </div>
-
-            <fieldset class="group">
-              <legend>Contact</legend>
-              <div class="grid">
+          <fieldset class="group">
+            <legend data-i18n="apply.contact">Contact</legend>
+            <div class="grid">
                 <div class="full">
-                  <label for="full_name">Full name <span class="req">*</span></label>
+                  <label for="full_name"><span data-i18n="apply.fullName">Full name</span> <span class="req">*</span></label>
                   <input id="full_name" name="full_name" required autocomplete="name" maxlength="120">
                 </div>
                 <div>
-                  <label for="email">Email <span class="req">*</span></label>
+                  <label for="email"><span data-i18n="apply.email">Email</span> <span class="req">*</span></label>
                   <input id="email" name="email" type="email" required autocomplete="email" maxlength="160">
                 </div>
                 <div>
-                  <label for="phone">Phone <span class="req">*</span></label>
+                  <label for="phone"><span data-i18n="apply.phone">Phone</span> <span class="req">*</span></label>
                   <input id="phone" name="phone" type="tel" required autocomplete="tel" maxlength="40">
                 </div>
-              </div>
-            </fieldset>
+            </div>
+          </fieldset>
 
-            <fieldset class="group">
-              <legend>Experience</legend>
-              <div class="grid">
+          <fieldset class="group">
+            <legend data-i18n="apply.experience">Experience</legend>
+            <div class="grid">
                 <div>
-                  <label for="current_title">Current job title</label>
+                  <label for="current_title"><span data-i18n="apply.currentTitle">Current job title</span></label>
                   <input id="current_title" name="current_title" autocomplete="organization-title" maxlength="120">
                 </div>
                 <div>
-                  <label for="years_experience">Years of experience</label>
-                  <input id="years_experience" name="years_experience" type="number" min="0" max="60" step="0.1"
-                    inputmode="decimal">
+                  <label for="years_experience"><span data-i18n="apply.years">Years of experience</span></label>
+                  <input id="years_experience" name="years_experience" type="text" inputmode="decimal" maxlength="5" pattern="\d{1,2}([.,]\d{1,2})?" data-i18n-placeholder="apply.pickOrType">
                 </div>
-              </div>
-            </fieldset>
+            </div>
+          </fieldset>
 
-            <fieldset class="group">
-              <legend>Education</legend>
-              <div class="grid">
+          <fieldset class="group">
+            <legend data-i18n="apply.education">Education</legend>
+            <div class="grid">
                 <div class="full">
-                  <label for="university">University</label>
+                  <label for="university"><span data-i18n="apply.university">University</span></label>
                   <input id="university" name="university" maxlength="160">
                 </div>
                 <div>
-                  <label for="degree">Degree</label>
+                  <label for="degree"><span data-i18n="apply.degree">Degree</span></label>
                   <input id="degree" name="degree" maxlength="120">
                 </div>
                 <div>
-                  <label for="graduation_year">Graduation year</label>
-                  <input id="graduation_year" name="graduation_year" type="number" min="1950" max="2100" step="1"
-                    inputmode="numeric">
+                  <label for="graduation_year"><span data-i18n="apply.gradYear">Graduation year</span></label>
+                  <input id="graduation_year" name="graduation_year" type="text" inputmode="numeric" maxlength="4" pattern="(19|20)\d{2}" data-i18n-placeholder="apply.pickOrType">
                 </div>
+            </div>
+          </fieldset>
+
+          <fieldset class="group">
+            <legend data-i18n="apply.skills">Skills</legend>
+            <label for="skills" class="sr-only" data-i18n="apply.skills">Skills</label>
+            <textarea id="skills" name="skills" placeholder="e.g. Python, SQL, project management" data-i18n-placeholder="apply.skillsPlaceholder"></textarea>
+          </fieldset>
+
+          <fieldset class="group">
+            <legend data-i18n="apply.availability">Availability</legend>
+            <div class="grid">
+              <div>
+                <label for="visa_status" data-i18n="apply.visa">Visa status</label>
+                <select id="visa_status" name="visa_status">
+                  <option value="" data-i18n="apply.notSpecified">Not specified</option>
+                  <option value="visit" data-i18n="visa.visit">Visit visa</option>
+                  <option value="family_residence" data-i18n="visa.family_residence">Family residence</option>
+                  <option value="employment_residence" data-i18n="visa.employment_residence">Employment residence</option>
+                  <option value="needs_visa" data-i18n="visa.needs_visa">Needs a visa</option>
+                </select>
               </div>
-            </fieldset>
+              <div>
+                <label for="notice_period" data-i18n="apply.notice">Notice period</label>
+                <select id="notice_period" name="notice_period">
+                  <option value="" data-i18n="apply.notSpecified">Not specified</option>
+                  <option value="immediate" data-i18n="notice.immediate">Immediately</option>
+                  <option value="1_week" data-i18n="notice.1_week">1 week</option>
+                  <option value="2_weeks" data-i18n="notice.2_weeks">2 weeks</option>
+                  <option value="1_month" data-i18n="notice.1_month">1 month</option>
+                  <option value="2_months_plus" data-i18n="notice.2_months_plus">2 months or more</option>
+                </select>
+              </div>
+              <div>
+                <label for="expected_salary" data-i18n="apply.salary">Expected salary (AED per month)</label>
+                <input id="expected_salary" name="expected_salary" type="number" min="0" step="1" inputmode="numeric" placeholder="e.g. 12000" data-i18n-placeholder="apply.salaryPlaceholder">
+              </div>
+              <div>
+                <label for="linkedin_url" data-i18n="apply.linkedin">LinkedIn profile</label>
+                <input id="linkedin_url" name="linkedin_url" type="url" maxlength="300" pattern="https://.+" placeholder="https://www.linkedin.com/in/…" title="Must start with https://" data-i18n-title="apply.linkedinRule" autocomplete="url">
+              </div>
+            </div>
+          </fieldset>
 
-            <fieldset class="group">
-              <legend>Skills</legend>
-              <label for="skills" class="sr-only">Skills</label>
-              <textarea id="skills" name="skills" placeholder="e.g. Python, SQL, project management"></textarea>
-            </fieldset>
-
-            <fieldset class="group attach">
-              <legend>CV attachment <span class="req">*</span></legend>
-              <p class="hint" id="attach-hint">Filled in the form yourself? Attach your CV here. It doesn't change the form.</p>
-            <div id="drop-bottom" class="dropzone compact" tabindex="0" role="button" aria-label="Attach your CV">
-              <span class="dz-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
-                  stroke-linejoin="round">
-                  <path d="M12 16V4M7 9l5-5 5 5M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
-                </svg>
-              </span>
-              <span class="dz-text"><strong>Attach your CV</strong><span>PDF only, up to 5 MB</span></span>
-              <span class="btn ghost small dz-browse" aria-hidden="true">Browse</span>
+          <fieldset class="group attach">
+            <legend><span data-i18n="apply.attachment">CV attachment</span> <span class="req">*</span></legend>
+            <p class="hint" id="attach-hint" data-i18n="apply.attachHint">Filled in the form yourself? Attach your CV here. It doesn't change the form.</p>
+            <div id="drop-bottom" class="dropzone compact" tabindex="0" role="button" data-i18n-aria-label="apply.attachLabel">
+              <span class="dz-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" /></svg></span>
+              <span class="dz-text"><strong data-i18n="apply.attachLabel">Attach your CV</strong><span data-i18n="apply.attachRule">PDF only, up to 5 MB</span></span>
+              <span class="btn ghost small dz-browse" aria-hidden="true" data-i18n="apply.browse">Browse</span>
               <input type="file" id="input-bottom" accept="application/pdf,.pdf" hidden>
             </div>
             <div id="chip-bottom" class="file-chip" hidden>
               <span class="file-icon" aria-hidden="true">PDF</span>
-              <span class="file-meta">
-                <strong id="name-bottom"></strong>
-                <span id="size-bottom"></span>
-              </span>
+              <span class="file-meta"><strong id="name-bottom"></strong><span id="size-bottom"></span></span>
               <span class="file-actions">
-                <button type="button" class="ghost small danger" id="remove-bottom">Remove</button>
+                <button type="button" class="ghost small danger" id="remove-bottom" data-i18n="common.remove">Remove</button>
               </span>
             </div>
-            </fieldset>
-            <div id="apply-notice" class="notice info" role="status" aria-live="polite" hidden></div>
+          </fieldset>
 
-            <div class="form-footer">
-              <p class="fine">By submitting, you agree that we store your details and CV to review your application.
-              </p>
-              <button type="submit" class="large" id="submit-btn">Submit application</button>
-            </div>
-          </form>
+          <label class="consent" for="consent">
+            <input type="checkbox" id="consent" name="consent" required>
+            <span><span data-i18n="apply.consent">I agree my data will be processed and analyzed by AI.</span>
+              <a href="privacy.html" target="_blank" rel="noopener" data-i18n="apply.consentLink">Privacy notice</a></span>
+          </label>
+
+          <div id="apply-notice" class="notice info" role="status" aria-live="polite" hidden></div>
+
+          <div class="form-footer">
+            <p class="fine" data-i18n="apply.fine">We store your details and CV only to review your application.</p>
+            <button type="submit" class="large" id="submit-btn" data-i18n="apply.submit">Submit application</button>
+          </div>
+        </form>
         </div>
       </div>
     </section>
 
-    <!-- Confirmation after a successful submit -->
-    <section id="done-view" hidden>
+    <section id="done-view" class="center-view" hidden>
       <div class="card done">
         <div class="done-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
-            stroke-linejoin="round">
-            <path d="M5 12.5l4.5 4.5L19 7.5" />
-          </svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
         </div>
-        <h1>Application received</h1>
-        <p>Thank you for applying<span id="done-job"></span>. Our team will review your application and get back to
-          you by email.</p>
-        <a class="btn" id="done-btn" href="index.html">Browse more positions</a>
+        <h1 data-i18n="apply.doneTitle">Application received</h1>
+        <p class="done-job"><span id="done-job-icon"></span><span id="done-job"></span></p>
+        <p class="done-text" data-i18n="apply.doneText">Thank you for applying. Our team will review your application and get back to you by email.</p>
+        <ol class="next-steps">
+          <li><span class="step-dot">1</span><strong data-i18n="apply.next1">We read your application</strong><span data-i18n="apply.next1Text">Our AI compares it with the requirements.</span></li>
+          <li><span class="step-dot">2</span><strong data-i18n="apply.next2">Our team reviews it</strong><span data-i18n="apply.next2Text">A person makes every decision.</span></li>
+          <li><span class="step-dot">3</span><strong data-i18n="apply.next3">You hear from us</strong><span data-i18n="apply.next3Text">We reply by email either way.</span></li>
+        </ol>
+        <a class="btn large" href="index.html" data-i18n="apply.browseMore">Browse more positions</a>
       </div>
     </section>
   </main>
 
   <footer class="foot">
-    <span>&copy; <span id="year"></span> CV Analysis</span>
+    <span>&copy; <span id="year"></span> <span data-i18n="brand.name">CV Analysis</span></span>
+    <span aria-hidden="true">&middot;</span>
+    <a href="privacy.html" data-i18n="footer.privacy">Privacy</a>
   </footer>
-
-  <script src="config.js?v=20"></script>
-  <script src="common.js?v=20"></script>
-  <script src="apply.js?v=20"></script>
 </body>
 
 </html>
