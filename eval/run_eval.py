@@ -7,12 +7,13 @@ AI decision with the expected one and writes eval/results.md.
 
 Usage (n8n must be running, workflows published):
 
-    python3 eval/run_eval.py              # full run, asks for the HR access key
+    python3 eval/run_eval.py              # full run, asks for the HR username and password
     python3 eval/run_eval.py --pdfs-only  # only build the PDFs in eval/cvs/
     python3 eval/run_eval.py --parse-only # only test autofill, saves nothing
 
-Only the Python standard library is used. The HR key is typed at a hidden
-prompt (or read from the HR_KEY environment variable) and is never stored.
+Only the Python standard library is used. It asks for the HR username and
+password (the password at a hidden prompt), or reads "username:password" from
+the HR_KEY environment variable, and never stores them.
 """
 
 import argparse
@@ -312,6 +313,13 @@ def report(cases, with_parse):
     print(f"\nFull table written to {HERE / 'results.md'}")
 
 
+# Ask for the HR username and password and join them as x-hr-key, like the HR console does.
+def read_hr_key():
+    username = input("HR username [hr_admin]: ").strip() or "hr_admin"
+    password = getpass.getpass("HR password (hidden): ")
+    return f"{username}:{password}"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--pdfs-only", action="store_true", help="only build the PDFs")
@@ -345,7 +353,7 @@ def main():
         sys.exit("These positions must exist before the run: " + ", ".join(sorted(missing)))
     job_ids = {title: titles[title] for title in {case["job"] for case in cases}}
 
-    key = os.environ.get("HR_KEY") or getpass.getpass("HR access key (hidden): ")
+    key = os.environ.get("HR_KEY") or read_hr_key()
 
     if not args.skip_parse:
         parse_step(cases)
