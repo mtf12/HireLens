@@ -7,7 +7,7 @@
 >
 > The pages are hosted on Vercel. The backend (n8n) runs on our own server and is published through a fixed ngrok address, so the demo is available while that server is online. [Where it runs](#where-it-runs) explains why.
 >
-> **The project is fully working and stable.** Every feature described below works end to end. It is still under active development, and new features are added regularly to keep improving it.
+> **The project is fully working and stable.** Every feature described below works end to end.
 
 An AI-assisted hiring tool built with **n8n**.
 
