@@ -96,6 +96,11 @@ function submitErrorText(res) {
   const error = res.data && res.data.error;
   if (error === 'already_applied') return t('apply.errAlreadyApplied');
   if (error === 'invalid_request') return t('apply.errInvalid');
+  if (error === 'not_pdf') return t('apply.errPdf');
+  if (error === 'no_text') return t('apply.errNoText');
+  if (error === 'job_not_open') return t('missing.closedText');
+  if (error === 'too_many_requests') return t('apply.errLimit');
+  if (error === 'file_too_large' || res.status === 413) return t('apply.errSize');
   return res.status === 0 ? t('common.offline') : t('apply.errSubmit');
 }
 
@@ -119,7 +124,17 @@ async function submitApplication(event) {
   clearDraft(applyState.job.id);
   $('done-job').textContent = applyState.job.title;
   $('done-job-icon').replaceChildren(jobIcon(applyState.job, 'sm'));
+  if (res.data.demo) showDemoDone();
   showApplyView('done-view');
+}
+
+// The thank-you view of the public demo: the application was checked but not saved.
+function showDemoDone() {
+  for (const [id, key] of [['done-title', 'demo.doneTitle'], ['done-text', 'demo.doneText']]) {
+    $(id).dataset.i18n = key;
+    $(id).textContent = t(key);
+  }
+  show($('done-steps'), false);
 }
 
 // The years-of-experience choices for its list: 0 to 40.
@@ -140,6 +155,7 @@ function startApply() {
   for (const type of ['dragover', 'drop']) window.addEventListener(type, (e) => e.preventDefault());
   wireDropzone($('drop-top'), $('input-top'), autofill);
   wireDropzone($('drop-bottom'), $('input-bottom'), attachOnly);
+  $('sample-btn').addEventListener('click', useSampleCv);
   $('refill-btn').addEventListener('click', () => autofill(applyState.file));
   $('remove-top').addEventListener('click', removeFile);
   $('remove-bottom').addEventListener('click', removeFile);

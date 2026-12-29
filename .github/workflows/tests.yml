@@ -1,4 +1,4 @@
-# Runs the frontend tests on every push and pull request.
+# Runs all tests (pages, workflows, evaluation cases) on every push and pull request.
 name: Tests
 
 on:
@@ -9,13 +9,12 @@ permissions:
   contents: read
 
 jobs:
-  frontend:
+  tests:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - name: Run the frontend tests
+      - name: Run the tests
         run: node --test
-        working-directory: frontend

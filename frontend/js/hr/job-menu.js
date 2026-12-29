@@ -48,7 +48,7 @@ async function setJobStatus(status) {
   const job = hr.job;
   if (jobStatus(job) === status) return;
   const update = await updateJob(job, { status });
-  if (!update.ok) return toast(t('menu.statusError'), 'error');
+  if (!update.ok) return toast(notSavedText(update, 'menu.statusError'), 'error');
   if (status !== 'archived' && jobStatus(job) === 'archived') hr.showArchived = false;
   replaceJob(update.job);
   toast(t('menu.statusSaved', { status: t('status.' + status) }));
@@ -66,7 +66,7 @@ async function archiveJob() {
   });
   if (!sure) return;
   const update = await updateJob(job, { status: 'archived' });
-  if (!update.ok) return toast(t('archive.error'), 'error');
+  if (!update.ok) return toast(notSavedText(update, 'archive.error'), 'error');
   replaceJob(update.job);
   showEmptyState();
   saveViewToHash();

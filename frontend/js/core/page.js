@@ -8,9 +8,16 @@ function initPage(start) {
     setupTheme();
     setupAppSwitch();
     fillYear();
+    showDemoNotices();
     start();
     if (window.cvPageReady) window.cvPageReady();
   });
+}
+
+// Show the public demo notices, unless config.js says this is a private site.
+function showDemoNotices() {
+  if (window.CV_CONFIG.DEMO === false) return;
+  for (const notice of document.querySelectorAll('[data-demo]')) show(notice, true);
 }
 
 // Put the current year in the footer.

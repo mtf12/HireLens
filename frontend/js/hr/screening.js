@@ -1,7 +1,7 @@
 // AI screening: start it, follow its progress by polling /candidates, and re-screen one applicant.
 
 const POLL_EVERY = 3000;
-const POLL_LIMIT = 5 * 60 * 1000;
+const POLL_LIMIT = 8 * 60 * 1000;
 
 // Wait a number of milliseconds.
 function sleep(ms) {
@@ -33,6 +33,11 @@ function hideScreeningProgress() {
   show($('screen-progress'), false);
 }
 
+// Why a screening did not start: another one is running, or the AI service or its limits.
+function screenErrorText(res) {
+  return t(res.data && res.data.error === 'screening_busy' ? 'screen.busy' : 'screen.error');
+}
+
 // Screen the applicants who have no AI result yet.
 async function screenAll() {
   const job = hr.job;
@@ -43,7 +48,7 @@ async function screenAll() {
   const baseline = countScreened(hr.candidates);
   const res = await hrPost('/screen', { job_id: job.id, only_unscreened: true });
   if (expiredIf403(res)) return hr.screeningJobs.delete(job.id);
-  if (!res.ok) return endScreening(job, 'error', t('screen.error'));
+  if (!res.ok) return endScreening(job, 'error', screenErrorText(res));
   if (res.data && res.data.started) {
     const total = Number(res.data.total) || 0;
     if (!total) return endScreening(job, 'info', t('screen.nothing'));
@@ -52,7 +57,7 @@ async function screenAll() {
   endScreening(job, 'success', t('screen.finished'));
 }
 
-// Poll the applicants every 3 seconds until the new results are in, or stop after 5 minutes.
+// Poll the applicants every 3 seconds until the new results are in, or stop after 8 minutes.
 async function pollScreening(job, total, baseline) {
   const started = Date.now();
   let done = 0;
@@ -95,7 +100,7 @@ async function rescreenCandidate(candidate, button) {
   if (expiredIf403(res)) return;
   if (!res.ok) {
     if (button.isConnected) setButtonLoading(button, false, t('drawer.rescreen'));
-    return toast(t('screen.error'), 'error');
+    return toast(screenErrorText(res), 'error');
   }
   if (res.data && res.data.started) await waitForNewResult(job, candidate.id, before);
   else if (hr.job && hr.job.id === job.id) showFreshCandidates((await fetchCandidates(job.id)).list);
@@ -103,7 +108,7 @@ async function rescreenCandidate(candidate, button) {
   toast(t('screen.rescreened', { name: candidate.full_name || '' }));
 }
 
-// Poll until one applicant's AI result changes (at most 5 minutes).
+// Poll until one applicant's AI result changes (at most 8 minutes).
 async function waitForNewResult(job, candidateId, before) {
   const started = Date.now();
   while (Date.now() - started < POLL_LIMIT && hr.key) {

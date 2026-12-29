@@ -12,7 +12,7 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        -16,
+        0,
         576
       ],
       "id": "c5eae60a-860e-4702-97d8-b415f4abce65",
@@ -46,7 +46,16 @@
         "operation": "getAll",
         "tableId": "jobs",
         "returnAll": true,
-        "orderBy": "created_at.desc"
+        "orderBy": "created_at.desc",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "status",
+              "condition": "eq",
+              "keyValue": "open"
+            }
+          ]
+        }
       },
       "type": "n8n-nodes-base.supabase",
       "typeVersion": 1,
@@ -116,7 +125,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        208,
+        432,
         576
       ],
       "id": "7bd278ad-0112-4074-b54b-5a763533860f",
@@ -141,8 +150,8 @@
       "type": "n8n-nodes-base.supabase",
       "typeVersion": 1,
       "position": [
-        448,
-        416
+        672,
+        480
       ],
       "id": "11239455-495b-406c-8657-d8c08f457b54",
       "name": "Create Job",
@@ -160,8 +169,8 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
       "position": [
-        672,
-        416
+        896,
+        480
       ],
       "id": "c7acd44b-ee01-471c-bcc2-062ef704935f",
       "name": "Respond Created"
@@ -178,10 +187,107 @@
       "typeVersion": 1.5,
       "position": [
         672,
-        720
+        672
       ],
       "id": "e27b3e49-7f77-4526-ad55-afc176f85ca8",
       "name": "Respond Invalid"
+    },
+    {
+      "parameters": {
+        "path": "hr-jobs",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        240
+      ],
+      "id": "4305606a-8ee1-559e-af85-0ed336fe0122",
+      "name": "Webhook HR Jobs",
+      "webhookId": "a1db3474-4998-5c40-944f-93150c236549",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "1SaIYWjTqeCziuya",
+          "name": "HR Key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "jobs",
+        "returnAll": true,
+        "orderBy": "created_at.desc"
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        224,
+        240
+      ],
+      "id": "0af4232e-eef6-5ce6-a059-ec492ee568cd",
+      "name": "Get All Jobs",
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "YMAlSFhPlvQLq62o",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "81ed720f-a415-5751-8939-b3f5e7c2cb8f",
+              "leftValue": "={{ $env.HIRELENS_MODE === 'private' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        208,
+        576
+      ],
+      "id": "2c8441ee-28dc-59c8-af0d-bbf947d119e8",
+      "name": "Private Mode?"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"ok\": false, \"error\": \"demo_read_only\"}",
+        "options": {
+          "responseCode": 409
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        432,
+        816
+      ],
+      "id": "f45f5ced-565f-5bfb-887e-58ce1dfb2daa",
+      "name": "Respond Demo"
     }
   ],
   "pinData": {},
@@ -190,7 +296,7 @@
       "main": [
         [
           {
-            "node": "Valid Job?",
+            "node": "Private Mode?",
             "type": "main",
             "index": 0
           }
@@ -247,6 +353,46 @@
           }
         ]
       ]
+    },
+    "Webhook HR Jobs": {
+      "main": [
+        [
+          {
+            "node": "Get All Jobs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get All Jobs": {
+      "main": [
+        [
+          {
+            "node": "Respond Jobs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Private Mode?": {
+      "main": [
+        [
+          {
+            "node": "Valid Job?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Demo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": true,
@@ -259,10 +405,7 @@
     "callerPolicy": "workflowsFromSameOwner"
   },
   "versionId": "d16d9eb3-4685-4479-803b-ddd9ffd7e879",
-  "meta": {
-    "templateCredsSetupCompleted": true,
-    "instanceId": "51718d675df0744bcbaf923a0726fcd9e53c3c4aa671e45d38764b6c3359f352"
-  },
+  "meta": {},
   "nodeGroups": [],
   "id": "HIBsFeCdI3U195n5",
   "tags": []

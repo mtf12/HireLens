@@ -32,6 +32,12 @@ function expiredIf403(res) {
   return true;
 }
 
+// The text for a change that was not saved: the server is offline, the public demo refused it, or the given message.
+function notSavedText(res, key) {
+  if (res.status === 0) return t('common.offline');
+  return t(res.data && res.data.error === 'demo_read_only' ? 'demo.readOnly' : key);
+}
+
 // Check the key against an HR endpoint: true, false, or null when the server can't be reached.
 async function checkKey() {
   const res = await hrApi('/candidates?job_id=00000000-0000-0000-0000-000000000000');

@@ -78,6 +78,13 @@
         </header>
 
         <div class="apply-main">
+        <div class="notice demo-notice" role="note" data-demo hidden>
+          <div>
+            <strong data-i18n="demo.applyTitle">This is a public demo. Please don’t upload a real CV.</strong>
+            <p data-i18n="demo.applyText">Your file is sent to our server and to an AI service (Groq) to fill in the form. Applications sent here are checked, then discarded, and no email is sent.</p>
+            <button type="button" class="ghost small" id="sample-btn" data-i18n="demo.useSample">Use a sample CV</button>
+          </div>
+        </div>
         <div class="card">
           <div class="card-head">
             <span class="icon-badge" aria-hidden="true">
@@ -247,10 +254,10 @@
         <div class="done-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
         </div>
-        <h1 data-i18n="apply.doneTitle">Application received</h1>
+        <h1 id="done-title" data-i18n="apply.doneTitle">Application received</h1>
         <p class="done-job"><span id="done-job-icon"></span><span id="done-job"></span></p>
-        <p class="done-text" data-i18n="apply.doneText">Thank you for applying. Our team will review your application and get back to you by email.</p>
-        <ol class="next-steps">
+        <p class="done-text" id="done-text" data-i18n="apply.doneText">Thank you for applying. Our team will review your application and get back to you by email.</p>
+        <ol class="next-steps" id="done-steps">
           <li><span class="step-dot">1</span><strong data-i18n="apply.next1">We read your application</strong><span data-i18n="apply.next1Text">Our AI compares it with the requirements.</span></li>
           <li><span class="step-dot">2</span><strong data-i18n="apply.next2">Our team reviews it</strong><span data-i18n="apply.next2Text">A person makes every decision.</span></li>
           <li><span class="step-dot">3</span><strong data-i18n="apply.next3">You hear from us</strong><span data-i18n="apply.next3Text">We reply by email either way.</span></li>

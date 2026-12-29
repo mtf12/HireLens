@@ -1,6 +1,7 @@
 // The CV on the apply page: checking the file, reading it with AI to fill the form, and the two dropzones.
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
+const SAMPLE_CV = 'assets/sample-cv.pdf';
 const APPLY_FIELDS = ['full_name', 'email', 'phone', 'current_title', 'years_experience', 'university', 'degree', 'graduation_year', 'skills'];
 const EXTRA_FIELDS = ['visa_status', 'notice_period', 'expected_salary', 'linkedin_url'];
 
@@ -28,7 +29,7 @@ function formatSize(bytes) {
 
 // Lock the file buttons and the submit button while a request is running.
 function setBusy(busy) {
-  for (const id of ['refill-btn', 'remove-top', 'remove-bottom', 'submit-btn']) $(id).disabled = busy;
+  for (const id of ['sample-btn', 'refill-btn', 'remove-top', 'remove-bottom', 'submit-btn']) $(id).disabled = busy;
 }
 
 // Quick checks in the browser before anything is uploaded: PDF and at most 5 MB.
@@ -93,6 +94,18 @@ async function autofill(file) {
   if (!filled) return setNotice(notice, 'warn', t('apply.nothingRead'));
   saveDraft(applyState.job.id);
   setNotice(notice, 'warn', plural('apply.filled', filled));
+}
+
+// Fill in the form from the fictional CV that comes with the site.
+async function useSampleCv() {
+  if (applyState.parsing || applyState.submitting) return;
+  try {
+    const res = await fetch(SAMPLE_CV);
+    if (!res.ok) throw new Error('sample CV not found');
+    await autofill(new File([await res.blob()], 'sample-cv.pdf', { type: 'application/pdf' }));
+  } catch {
+    setNotice($('fill-notice'), 'error', t('common.offline'));
+  }
 }
 
 // Put the values the AI found into the form; returns how many fields were filled.

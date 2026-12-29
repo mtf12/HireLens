@@ -4,12 +4,14 @@ const API = window.CV_CONFIG.API_BASE.replace(/\/$/, '');
 const JOBS_CACHE_KEY = 'cv_jobs_cache';
 
 // Call an n8n webhook; never throws: a network failure comes back as status 0.
+// n8n answers 200 with an empty body when a workflow stops with an error, so that counts as a failure too.
 async function api(path, options = {}) {
   try {
     const headers = { 'ngrok-skip-browser-warning': 'true', ...(options.headers || {}) };
     const res = await fetch(API + path, { ...options, headers });
     let data = null;
     try { data = await res.json(); } catch { data = null; }
+    if (res.ok && data === null) return { ok: false, status: 0, data: null };
     return { ok: res.ok, status: res.status, data };
   } catch {
     return { ok: false, status: 0, data: null };

@@ -27,7 +27,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "=https://zbcukhcctliduxbvflce.supabase.co/storage/v1/object/sign/{{ $json.query.path }}",
+        "url": "={{ $env.HIRELENS_SUPABASE_URL }}/storage/v1/object/sign/{{ $json.cv_path }}",
         "authentication": "predefinedCredentialType",
         "nodeCredentialType": "supabaseApi",
         "sendBody": true,
@@ -38,8 +38,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        224,
-        400
+        672,
+        336
       ],
       "id": "ac3d6448-2876-489b-8a2d-812095447640",
       "name": "Sign URL",
@@ -75,7 +75,7 @@
     },
     {
       "parameters": {
-        "url": "https://zbcukhcctliduxbvflce.supabase.co/rest/v1/candidates",
+        "url": "={{ $env.HIRELENS_SUPABASE_URL }}/rest/v1/candidates",
         "authentication": "predefinedCredentialType",
         "nodeCredentialType": "supabaseApi",
         "sendQuery": true,
@@ -83,7 +83,11 @@
           "parameters": [
             {
               "name": "job_id",
-              "value": "=eq.{{ $json.query.job_id }}"
+              "value": "=eq.{{ /^[0-9a-f-]{36}$/i.test($json.query.job_id) ? $json.query.job_id : '00000000-0000-0000-0000-000000000000' }}"
+            },
+            {
+              "name": "is_demo",
+              "value": "={{ $env.HIRELENS_MODE === 'private' ? 'not.is.null' : 'is.true' }}"
             },
             {
               "name": "select",
@@ -130,17 +134,112 @@
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={\"url\": \"https://zbcukhcctliduxbvflce.supabase.co/storage/v1{{ $json.signedURL }}\"}",
+        "responseBody": "={\"url\": \"{{ $env.HIRELENS_SUPABASE_URL }}/storage/v1{{ $json.signedURL }}\"}",
         "options": {}
       },
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
       "position": [
-        448,
-        400
+        896,
+        336
       ],
       "id": "1a911a81-a11f-416c-bdf4-692e2c54fa47",
       "name": "Respond CV Link"
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.HIRELENS_SUPABASE_URL }}/rest/v1/candidates",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "cv_path",
+              "value": "=eq.{{ $json.query.path }}"
+            },
+            {
+              "name": "is_demo",
+              "value": "={{ $env.HIRELENS_MODE === 'private' ? 'not.is.null' : 'is.true' }}"
+            },
+            {
+              "name": "select",
+              "value": "cv_path"
+            },
+            {
+              "name": "limit",
+              "value": "1"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        224,
+        400
+      ],
+      "id": "b9d0993b-0693-5e63-85d7-a43e5a0c33b8",
+      "name": "Find CV",
+      "credentials": {
+        "supabaseApi": {
+          "id": "YMAlSFhPlvQLq62o",
+          "name": "Supabase account"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "7714a19b-ae7e-540b-845e-4f853f657f83",
+              "leftValue": "={{ Boolean($json.cv_path) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        448,
+        400
+      ],
+      "id": "96609d61-68c4-5d3e-85f6-0bb9adfb535c",
+      "name": "CV Found?"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"error\": \"cv_not_found\"}",
+        "options": {
+          "responseCode": 404
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        672,
+        528
+      ],
+      "id": "9efb9e49-5393-54c4-8abb-659d7434297d",
+      "name": "Respond Not Found"
     }
   ],
   "pinData": {},
@@ -149,7 +248,7 @@
       "main": [
         [
           {
-            "node": "Sign URL",
+            "node": "Find CV",
             "type": "main",
             "index": 0
           }
@@ -188,6 +287,35 @@
           }
         ]
       ]
+    },
+    "Find CV": {
+      "main": [
+        [
+          {
+            "node": "CV Found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CV Found?": {
+      "main": [
+        [
+          {
+            "node": "Sign URL",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Not Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": true,
@@ -197,13 +325,11 @@
     "availableInMCP": false,
     "timeSavedMode": "fixed",
     "errorWorkflow": "eGFln5rPOl0IiNUx",
-    "callerPolicy": "workflowsFromSameOwner"
+    "callerPolicy": "workflowsFromSameOwner",
+    "saveDataSuccessExecution": "none"
   },
   "versionId": "c6f5820b-8d77-4e5a-a335-9a09503ea7cd",
-  "meta": {
-    "templateCredsSetupCompleted": true,
-    "instanceId": "51718d675df0744bcbaf923a0726fcd9e53c3c4aa671e45d38764b6c3359f352"
-  },
+  "meta": {},
   "nodeGroups": [],
   "id": "e93iofOgbdPWmEK8",
   "tags": []

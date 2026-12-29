@@ -36,8 +36,8 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
       "position": [
-        1008,
-        176
+        1568,
+        192
       ],
       "id": "8b74e7db-6764-404c-88df-d8050a0f8239",
       "name": "Respond No Candidates"
@@ -45,7 +45,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://zbcukhcctliduxbvflce.supabase.co/rest/v1/screenings?on_conflict=job_id,candidate_id",
+        "url": "={{ $env.HIRELENS_SUPABASE_URL }}/rest/v1/screenings?on_conflict=job_id,candidate_id",
         "authentication": "predefinedCredentialType",
         "nodeCredentialType": "supabaseApi",
         "sendHeaders": true,
@@ -62,11 +62,11 @@
           "parameters": [
             {
               "name": "job_id",
-              "value": "={{ $('Get Candidates').item.json.job_id }}"
+              "value": "={{ $('Screening Loop').item.json.job_id }}"
             },
             {
               "name": "candidate_id",
-              "value": "={{ $('Get Candidates').item.json.id }}"
+              "value": "={{ $('Screening Loop').item.json.id }}"
             },
             {
               "name": "score",
@@ -87,8 +87,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        1296,
-        -144
+        3360,
+        48
       ],
       "id": "8674da05-1aaf-4342-8d72-adddcee2bbf6",
       "name": "Save Screening",
@@ -97,11 +97,12 @@
           "id": "YMAlSFhPlvQLq62o",
           "name": "Supabase account"
         }
-      }
+      },
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
-        "url": "https://zbcukhcctliduxbvflce.supabase.co/rest/v1/candidates",
+        "url": "={{ $env.HIRELENS_SUPABASE_URL }}/rest/v1/candidates",
         "authentication": "predefinedCredentialType",
         "nodeCredentialType": "supabaseApi",
         "sendQuery": true,
@@ -116,8 +117,12 @@
               "value": "id,job_id,cv_text,screenings(id)"
             },
             {
-              "name": "={{ $('Webhook').item.json.body.candidate_id ? 'id' : 'screenings' }}",
-              "value": "={{ $('Webhook').item.json.body.candidate_id ? 'eq.' + $('Webhook').item.json.body.candidate_id : 'is.null' }}"
+              "name": "={{ $('Check Request').first().json.candidate_id ? 'id' : 'screenings' }}",
+              "value": "={{ $('Check Request').first().json.candidate_id ? 'eq.' + $('Check Request').first().json.candidate_id : 'is.null' }}"
+            },
+            {
+              "name": "is_demo",
+              "value": "={{ $env.HIRELENS_MODE === 'private' ? 'not.is.null' : 'is.true' }}"
             },
             {
               "name": "order",
@@ -134,7 +139,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        448,
+        1120,
         0
       ],
       "id": "2c43d944-5eac-4e2d-841a-be29e0e8634b",
@@ -159,9 +164,9 @@
         "workflowInputs": {
           "mappingMode": "defineBelow",
           "value": {
-            "job_title": "={{ $('Get Job').item.json.title }}",
-            "requirements": "={{ $('Get Job').item.json.requirements }}",
-            "cv_text": "={{ $json.cv_text }}"
+            "job_title": "={{ $('Get Job').first().json.title }}",
+            "requirements": "={{ $('Get Job').first().json.requirements }}",
+            "cv_text": "={{ $('Screening Loop').item.json.cv_text }}"
           },
           "matchingColumns": [],
           "schema": [
@@ -205,8 +210,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.3,
       "position": [
-        1072,
-        -144
+        3136,
+        64
       ],
       "id": "e5c1efdf-4ba8-41e5-8e29-ef1dfe75ef63",
       "name": "Score Candidate",
@@ -223,7 +228,7 @@
             {
               "keyName": "id",
               "condition": "eq",
-              "keyValue": "={{ $json.body.job_id }}"
+              "keyValue": "={{ $json.job_id }}"
             }
           ]
         }
@@ -231,7 +236,7 @@
       "type": "n8n-nodes-base.supabase",
       "typeVersion": 1,
       "position": [
-        224,
+        672,
         0
       ],
       "id": "d8470ebf-1e99-493b-bcaf-e6fa886c8732",
@@ -241,7 +246,8 @@
           "id": "YMAlSFhPlvQLq62o",
           "name": "Supabase account"
         }
-      }
+      },
+      "alwaysOutputData": true
     },
     {
       "parameters": {
@@ -271,7 +277,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        672,
+        1344,
         0
       ],
       "id": "a60addae-7345-42ab-8ec2-14d413f1a944",
@@ -280,7 +286,7 @@
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ JSON.stringify({ started: true, total: $input.all().length }) }}",
+        "responseBody": "={{ JSON.stringify({ started: true, total: $('Get Candidates').all().length }) }}",
         "options": {}
       },
       "id": "097a145e-9f09-4b8a-991d-8a831a18229c",
@@ -288,9 +294,431 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
       "position": [
-        848,
-        -144
+        2464,
+        -48
       ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Checks the /screen request: job_id is required, candidate_id only when one applicant is screened again.\nconst UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;\nconst { job_id, candidate_id = null } = $input.first().json.body || {};\nconst valid = UUID_PATTERN.test(String(job_id)) && (candidate_id === null || UUID_PATTERN.test(String(candidate_id)));\nreturn [{ json: { valid, job_id, candidate_id } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "3807b485-ef3e-5f06-8af9-ca9a322886c7",
+      "name": "Check Request"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "06bff1a7-23c9-51e6-9bfe-9c05cab1c153",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        448,
+        0
+      ],
+      "id": "7c534edf-5a7b-5416-90c1-573db4d39b47",
+      "name": "Valid Request?"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"ok\": false, \"error\": \"invalid_request\"}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        672,
+        192
+      ],
+      "id": "dfe3ad64-3321-5b75-948c-b7a9247a68a9",
+      "name": "Respond Invalid"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "bde17c74-2f34-57d5-aef3-cd5b64d9a44d",
+              "leftValue": "={{ Boolean($json.id) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        896,
+        0
+      ],
+      "id": "ce3fb6fb-4370-5bd4-85cd-1f5b9647200a",
+      "name": "Job Found?"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"ok\": false, \"error\": \"job_not_found\"}",
+        "options": {
+          "responseCode": 404
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1120,
+        192
+      ],
+      "id": "5172c736-36a4-5c5d-ba11-8aceb7e10a43",
+      "name": "Respond Not Found"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.HIRELENS_SUPABASE_URL }}/rest/v1/rpc/take_request",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_action: 'screen', p_client: String($('Webhook').first().json.headers['x-forwarded-for'] || 'local').split(',').pop().trim(), p_client_per_hour: 10, p_total_per_day: 40 }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1568,
+        -16
+      ],
+      "id": "6c7e039c-9eb1-55ed-b90c-1bba70294543",
+      "name": "Take Request",
+      "credentials": {
+        "supabaseApi": {
+          "id": "YMAlSFhPlvQLq62o",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "1b105233-0bc8-50fe-8705-793424a311f1",
+              "leftValue": "={{ $json.allowed }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1792,
+        -16
+      ],
+      "id": "f2961186-35e8-5d66-8d52-cc6b62639f5d",
+      "name": "Allowed?"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"ok\": false, \"error\": \"too_many_requests\"}",
+        "options": {
+          "responseCode": 429
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        2016,
+        192
+      ],
+      "id": "6181ff0e-f188-5da8-8ae6-a712faef0545",
+      "name": "Respond Too Many"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.HIRELENS_SUPABASE_URL }}/rest/v1/rpc/lock_screening",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_run: $execution.id, p_seconds: 900 }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2016,
+        -32
+      ],
+      "id": "c77c405c-29b9-57d3-90d2-dbbb048482a0",
+      "name": "Lock Screening",
+      "credentials": {
+        "supabaseApi": {
+          "id": "YMAlSFhPlvQLq62o",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "c602f69a-941f-5981-b35a-50ac0e5bac25",
+              "leftValue": "={{ $json.locked }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2240,
+        -32
+      ],
+      "id": "06bb8a84-1995-5f6c-9db1-034d62349d00",
+      "name": "Locked?"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"ok\": false, \"error\": \"screening_busy\"}",
+        "options": {
+          "responseCode": 409
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        2464,
+        192
+      ],
+      "id": "5f687b99-b150-5b75-a781-336614606310",
+      "name": "Respond Busy"
+    },
+    {
+      "parameters": {
+        "jsCode": "// The applicants to score, one item each.\nreturn $('Get Candidates').all().map(({ json }) => ({ json }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2688,
+        -48
+      ],
+      "id": "a85c6c0b-2970-591c-bd6b-5d31616e7314",
+      "name": "Applicants"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        2912,
+        -48
+      ],
+      "id": "4d62d104-0c72-5dbb-b446-4435d1ec2503",
+      "name": "Screening Loop"
+    },
+    {
+      "parameters": {
+        "amount": 20
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        3584,
+        176
+      ],
+      "id": "7ec7a323-6156-5b9d-8311-7e6f1e4852d7",
+      "name": "Pause Between Applicants"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.HIRELENS_SUPABASE_URL }}/rest/v1/rpc/unlock_screening",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_run: $execution.id }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        3136,
+        -160
+      ],
+      "id": "c78ee3cc-c86e-5e3e-8d82-ee7115437758",
+      "name": "Unlock Screening",
+      "credentials": {
+        "supabaseApi": {
+          "id": "YMAlSFhPlvQLq62o",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Applicants that got no saved result stay \"Not screened\". This stops with an error, so the error log says how many.\nconst results = $('Screening Loop').all(0);\nconst saved = results.filter(({ json }) => json.candidate_id && json.status);\nif (saved.length < results.length) throw new Error(`${results.length - saved.length} of ${results.length} applicants were not screened in this run`);\nreturn [];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3360,
+        -160
+      ],
+      "id": "8782e73a-d2bc-5b99-8763-dda41f41657d",
+      "name": "Report Unscored"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.HIRELENS_SUPABASE_URL }}/rest/v1/rpc/lock_screening",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_run: $execution.id, p_seconds: 900 }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        3136,
+        284
+      ],
+      "id": "a4f87f0a-bc84-57cd-9cf8-e849140074b4",
+      "name": "Keep Lock",
+      "credentials": {
+        "supabaseApi": {
+          "id": "YMAlSFhPlvQLq62o",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "4d023ab9-95da-5042-85ab-ae2cad3e2275",
+              "leftValue": "={{ $json.locked }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        3356,
+        284
+      ],
+      "id": "58541f41-747a-5c51-b23f-3b4bbce6991d",
+      "name": "Still Locked?"
+    },
+    {
+      "parameters": {
+        "errorMessage": "This screening run took too long and another run has started, so this one stopped"
+      },
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        3576,
+        394
+      ],
+      "id": "f804b036-9f50-5512-996b-0f6bb67e00e4",
+      "name": "Stop Old Run"
     }
   ],
   "pinData": {},
@@ -299,7 +727,7 @@
       "main": [
         [
           {
-            "node": "Get Job",
+            "node": "Check Request",
             "type": "main",
             "index": 0
           }
@@ -308,7 +736,20 @@
     },
     "Save Screening": {
       "main": [
-        []
+        [
+          {
+            "node": "Pause Between Applicants",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Pause Between Applicants",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Get Candidates": {
@@ -330,6 +771,13 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "Pause Between Applicants",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
@@ -337,7 +785,7 @@
       "main": [
         [
           {
-            "node": "Get Candidates",
+            "node": "Job Found?",
             "type": "main",
             "index": 0
           }
@@ -348,7 +796,7 @@
       "main": [
         [
           {
-            "node": "Respond Started",
+            "node": "Take Request",
             "type": "main",
             "index": 0
           }
@@ -366,7 +814,192 @@
       "main": [
         [
           {
+            "node": "Applicants",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Request": {
+      "main": [
+        [
+          {
+            "node": "Valid Request?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid Request?": {
+      "main": [
+        [
+          {
+            "node": "Get Job",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Invalid",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Job Found?": {
+      "main": [
+        [
+          {
+            "node": "Get Candidates",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Not Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Take Request": {
+      "main": [
+        [
+          {
+            "node": "Allowed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Allowed?": {
+      "main": [
+        [
+          {
+            "node": "Lock Screening",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Too Many",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lock Screening": {
+      "main": [
+        [
+          {
+            "node": "Locked?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Locked?": {
+      "main": [
+        [
+          {
+            "node": "Respond Started",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Busy",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Applicants": {
+      "main": [
+        [
+          {
+            "node": "Screening Loop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Screening Loop": {
+      "main": [
+        [
+          {
+            "node": "Unlock Screening",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Keep Lock",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pause Between Applicants": {
+      "main": [
+        [
+          {
+            "node": "Screening Loop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Unlock Screening": {
+      "main": [
+        [
+          {
+            "node": "Report Unscored",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep Lock": {
+      "main": [
+        [
+          {
+            "node": "Still Locked?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Still Locked?": {
+      "main": [
+        [
+          {
             "node": "Score Candidate",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Stop Old Run",
             "type": "main",
             "index": 0
           }
@@ -381,13 +1014,11 @@
     "availableInMCP": false,
     "timeSavedMode": "fixed",
     "errorWorkflow": "eGFln5rPOl0IiNUx",
-    "callerPolicy": "workflowsFromSameOwner"
+    "callerPolicy": "workflowsFromSameOwner",
+    "saveDataSuccessExecution": "none"
   },
   "versionId": "35a8f4ac-8cc8-4f22-97fc-db1b5e0fbe55",
-  "meta": {
-    "templateCredsSetupCompleted": true,
-    "instanceId": "51718d675df0744bcbaf923a0726fcd9e53c3c4aa671e45d38764b6c3359f352"
-  },
+  "meta": {},
   "nodeGroups": [],
   "id": "zCbeqjMQQFXfFBKW",
   "tags": []

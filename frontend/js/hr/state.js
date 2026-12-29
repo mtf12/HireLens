@@ -13,6 +13,7 @@ const hr = {
   showArchived: false,
   jobSort: 'newest',
   screeningJobs: new Set(),
+  lastSave: null,
 };
 
 // The loaded candidate with this id, or null.

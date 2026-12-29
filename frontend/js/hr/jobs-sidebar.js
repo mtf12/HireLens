@@ -7,7 +7,8 @@ async function loadHrJobs() {
   hr.jobs = readJobsCache();
   if (hr.jobs.length) renderSidebar();
   else $('job-list').replaceChildren(...times(3, () => el('div', { class: 'job-item skeleton', 'aria-hidden': 'true' })));
-  const res = await api('/jobs');
+  const res = await hrApi('/hr-jobs');
+  if (expiredIf403(res)) return;
   if (!res.ok && !hr.jobs.length) {
     $('job-list').replaceChildren(el('div', { class: 'nav-message' },
       el('p', { text: t('jobs.loadError') }),

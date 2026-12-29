@@ -14,7 +14,7 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        0,
+        -224,
         0
       ],
       "webhookId": "be5b941f-ffc2-4716-a096-a374df1377fb",
@@ -75,7 +75,7 @@
     {
       "parameters": {
         "method": "PATCH",
-        "url": "=https://zbcukhcctliduxbvflce.supabase.co/rest/v1/jobs?id=eq.{{ $json.job_id }}",
+        "url": "={{ $env.HIRELENS_SUPABASE_URL }}/rest/v1/jobs?id=eq.{{ $json.job_id }}",
         "authentication": "predefinedCredentialType",
         "nodeCredentialType": "supabaseApi",
         "sendHeaders": true,
@@ -208,6 +208,57 @@
         672,
         128
       ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "d940c0ac-4acd-5318-b9f3-351d8bda6ba4",
+              "leftValue": "={{ $env.HIRELENS_MODE === 'private' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "5500377c-0080-53e0-b59c-fb0f3f3ccabe",
+      "name": "Private Mode?"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"ok\": false, \"error\": \"demo_read_only\"}",
+        "options": {
+          "responseCode": 409
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        224,
+        192
+      ],
+      "id": "85b39261-a72a-5562-8587-10c82d468d7f",
+      "name": "Respond Demo"
     }
   ],
   "pinData": {},
@@ -216,7 +267,7 @@
       "main": [
         [
           {
-            "node": "Build Job Update",
+            "node": "Private Mode?",
             "type": "main",
             "index": 0
           }
@@ -287,6 +338,24 @@
           }
         ]
       ]
+    },
+    "Private Mode?": {
+      "main": [
+        [
+          {
+            "node": "Build Job Update",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Demo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": true,
@@ -297,9 +366,7 @@
     "callerPolicy": "workflowsFromSameOwner"
   },
   "versionId": "a047d139-4278-457c-b3e4-8470d6340450",
-  "meta": {
-    "instanceId": "51718d675df0744bcbaf923a0726fcd9e53c3c4aa671e45d38764b6c3359f352"
-  },
+  "meta": {},
   "nodeGroups": [],
   "id": "bKoFjV8YhVX3hKQ1",
   "tags": []

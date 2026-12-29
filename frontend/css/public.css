@@ -161,3 +161,7 @@
 @media(max-width:700px){.next-steps{grid-template-columns:1fr}.card.done{padding:40px 22px}}
 @media(max-width:560px){.steps{flex-wrap:nowrap}.steps li:not(.current) .step-text{display:none}.steps li:not(:last-child)::after{inline-size:20px}}
 @media(max-width:820px){.form-footer{flex-direction:column;align-items:stretch}.form-footer .fine{text-align:center}.job-section{padding:28px 24px}.list-head .search{max-inline-size:none;flex:1 1 100%}.hero{padding:48px 0 32px}.hero p{font-size:18px}.job-card{flex-wrap:wrap}.job-main{flex-basis:calc(100% - 62px)}.job-apply{margin-inline-start:62px}.grid{grid-template-columns:1fr}.filter{flex:1 1 45%}.filter select{flex:1;min-inline-size:0}.filter-sort{margin-inline-start:0}}
+
+/* ===== Public demo notice ===== */
+.demo-notice{align-items:flex-start}
+.demo-notice p{margin:6px 0 12px;color:var(--text)}

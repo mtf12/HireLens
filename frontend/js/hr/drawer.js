@@ -157,7 +157,7 @@ async function saveNotes(c, textarea, button) {
   setButtonLoading(button, true, t('common.saving'));
   const ok = await saveCandidateFields(c, { hr_notes: textarea.value.trim() || null });
   if (button.isConnected) setButtonLoading(button, false, t('common.save'));
-  toast(ok ? t('drawer.notesSaved') : t('drawer.notesError'), ok ? 'success' : 'error');
+  toast(ok ? t('drawer.notesSaved') : notSavedText(hr.lastSave, 'drawer.notesError'), ok ? 'success' : 'error');
 }
 
 // Enable the drawer's previous/next buttons according to the applicant's place in the table.

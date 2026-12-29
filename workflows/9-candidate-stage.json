@@ -27,7 +27,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Checks the /candidate-stage request and builds the applicant changes to save in Supabase.\n\nconst ALLOWED_FIELDS = ['stage', 'stage_reason', 'hr_notes', 'interview_at', 'interview_type', 'interviewer', 'meeting_link', 'interview_scores', 'interview_notes'];\nconst STAGES = ['new', 'screened', 'shortlisted', 'interview', 'offer', 'hired', 'rejected'];\nconst INTERVIEW_TYPES = ['hr', 'technical'];\nconst UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;\n\n// True when every score is a whole number from 1 to 5.\nfunction isScorecard(value) {\n  if (typeof value !== 'object' || Array.isArray(value)) return false;\n  return Object.values(value).every((score) => Number.isInteger(score) && score >= 1 && score <= 5);\n}\n\n// Says why one field is wrong, or '' when its value is fine (null always clears the field).\nfunction fieldError(name, value) {\n  if (value === null) return '';\n  if (name === 'stage') return STAGES.includes(value) ? '' : 'stage must be one of ' + STAGES.join(', ');\n  if (name === 'interview_type') return INTERVIEW_TYPES.includes(value) ? '' : 'interview_type must be hr or technical';\n  if (name === 'interview_at') return !Number.isNaN(Date.parse(value)) ? '' : 'interview_at must be a date and time';\n  if (name === 'meeting_link') return /^https?:\\/\\//.test(String(value)) ? '' : 'meeting_link must start with https://';\n  if (name === 'interview_scores') return isScorecard(value) ? '' : 'interview_scores must hold scores from 1 to 5';\n  return typeof value === 'string' ? '' : name + ' must be text';\n}\n\n// The fields of the request, without candidate_id.\nfunction requestFields(body) {\n  const { candidate_id, ...fields } = body;\n  return fields;\n}\n\n// Says why the whole request is wrong, or '' when it can be saved.\nfunction requestError(body) {\n  if (!UUID_PATTERN.test(String(body.candidate_id || ''))) return 'candidate_id is missing or not valid';\n  const names = Object.keys(requestFields(body));\n  if (!names.length) return 'nothing to update';\n  const unknown = names.find((name) => !ALLOWED_FIELDS.includes(name));\n  if (unknown) return 'field not allowed: ' + unknown;\n  return names.map((name) => fieldError(name, body[name])).find((error) => error) || '';\n}\n\n// Builds what the next nodes need; a new stage also records when it changed.\nfunction buildUpdate(body) {\n  const error = requestError(body);\n  if (error) return { valid: false, error };\n  const changes = requestFields(body);\n  if ('stage' in changes) changes.stage_changed_at = new Date().toISOString();\n  return { valid: true, error: '', candidate_id: body.candidate_id, changes };\n}\n\nreturn [{ json: buildUpdate($input.first().json.body || {}) }];"
+        "jsCode": "// Checks the /candidate-stage request and builds the applicant changes to save in Supabase.\n\nconst ALLOWED_FIELDS = ['stage', 'stage_reason', 'hr_notes', 'interview_at', 'interview_type', 'interviewer', 'meeting_link', 'interview_scores', 'interview_notes'];\nconst STAGES = ['new', 'screened', 'shortlisted', 'interview', 'offer', 'hired', 'rejected'];\nconst FREE_TEXT_FIELDS = ['stage_reason', 'hr_notes', 'interviewer', 'meeting_link', 'interview_notes'];\nconst MAX_TEXT_LENGTH = 5000;\nconst INTERVIEW_TYPES = ['hr', 'technical'];\nconst UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;\n\n// True when every score is a whole number from 1 to 5.\nfunction isScorecard(value) {\n  if (typeof value !== 'object' || Array.isArray(value)) return false;\n  return Object.values(value).every((score) => Number.isInteger(score) && score >= 1 && score <= 5);\n}\n\n// Says why one field is wrong, or '' when its value is fine (null always clears the field).\nfunction fieldError(name, value) {\n  if (value === null) return '';\n  if (name === 'stage') return STAGES.includes(value) ? '' : 'stage must be one of ' + STAGES.join(', ');\n  if (name === 'interview_type') return INTERVIEW_TYPES.includes(value) ? '' : 'interview_type must be hr or technical';\n  if (name === 'interview_at') return !Number.isNaN(Date.parse(value)) ? '' : 'interview_at must be a date and time';\n  if (name === 'meeting_link') return /^https:\\/\\//.test(String(value)) && value.length <= MAX_TEXT_LENGTH ? '' : 'meeting_link must start with https://';\n  if (name === 'interview_scores') return isScorecard(value) ? '' : 'interview_scores must hold scores from 1 to 5';\n  return typeof value === 'string' && value.length <= MAX_TEXT_LENGTH ? '' : name + ' must be text of at most ' + MAX_TEXT_LENGTH + ' characters';\n}\n\n// The fields of the request, without candidate_id.\nfunction requestFields(body) {\n  const { candidate_id, ...fields } = body;\n  return fields;\n}\n\n// Says why the whole request is wrong, or '' when it can be saved.\nfunction requestError(body) {\n  if (!UUID_PATTERN.test(String(body.candidate_id || ''))) return 'candidate_id is missing or not valid';\n  const names = Object.keys(requestFields(body));\n  if (!names.length) return 'nothing to update';\n  const unknown = names.find((name) => !ALLOWED_FIELDS.includes(name));\n  if (unknown) return 'field not allowed: ' + unknown;\n  return names.map((name) => fieldError(name, body[name])).find((error) => error) || '';\n}\n\n// The public demo never stores typed text, because every visitor sees the same applicants.\nfunction withoutFreeText(fields) {\n  return Object.fromEntries(Object.entries(fields).filter(([name]) => !FREE_TEXT_FIELDS.includes(name)));\n}\n\n// Builds what the next nodes need; a new stage also records when it changed.\nfunction buildUpdate(body, isPrivate) {\n  const error = requestError(body);\n  if (error) return { valid: false, code: 'invalid_request', error };\n  const changes = isPrivate ? requestFields(body) : withoutFreeText(requestFields(body));\n  if (!Object.keys(changes).length) return { valid: false, code: 'demo_read_only', error: 'typed text is not saved in the public demo' };\n  if ('stage' in changes) changes.stage_changed_at = new Date().toISOString();\n  return { valid: true, error: '', candidate_id: body.candidate_id, changes };\n}\n\nreturn [{ json: buildUpdate($input.first().json.body || {}, $env.HIRELENS_MODE === 'private') }];"
       },
       "id": "28b97092-99f9-441b-b6a6-7936ea86bd74",
       "name": "Build Stage Update",
@@ -74,7 +74,7 @@
     },
     {
       "parameters": {
-        "url": "https://zbcukhcctliduxbvflce.supabase.co/rest/v1/candidates",
+        "url": "={{ $env.HIRELENS_SUPABASE_URL }}/rest/v1/candidates",
         "authentication": "predefinedCredentialType",
         "nodeCredentialType": "supabaseApi",
         "sendQuery": true,
@@ -83,6 +83,10 @@
             {
               "name": "id",
               "value": "=eq.{{ $json.candidate_id }}"
+            },
+            {
+              "name": "is_demo",
+              "value": "={{ $env.HIRELENS_MODE === 'private' ? 'not.is.null' : 'is.true' }}"
             },
             {
               "name": "select",
@@ -145,7 +149,7 @@
     {
       "parameters": {
         "method": "PATCH",
-        "url": "=https://zbcukhcctliduxbvflce.supabase.co/rest/v1/candidates?id=eq.{{ $('Build Stage Update').first().json.candidate_id }}",
+        "url": "={{ $env.HIRELENS_SUPABASE_URL }}/rest/v1/candidates?id=eq.{{ $('Build Stage Update').first().json.candidate_id }}&is_demo={{ $env.HIRELENS_MODE === 'private' ? 'not.is.null' : 'is.true' }}",
         "authentication": "predefinedCredentialType",
         "nodeCredentialType": "supabaseApi",
         "sendHeaders": true,
@@ -195,7 +199,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Decides if the applicant gets an email about the new stage, and writes that email.\n\nconst COMPANY_NAME = 'The Hiring Team';\nconst EMAIL_STAGES = ['interview', 'offer', 'hired', 'rejected'];\nconst TIME_ZONE = 'Asia/Dubai';\n\n// True when HR moved the applicant to a new stage that needs an email.\nfunction needsEmail(changes, previousStage) {\n  return 'stage' in changes && changes.stage !== previousStage && EMAIL_STAGES.includes(changes.stage);\n}\n\n// The interview date and time in words, in UAE time.\nfunction interviewTime(value) {\n  if (!value) return 'To be confirmed';\n  return new Date(value).toLocaleString('en-GB', { timeZone: TIME_ZONE, dateStyle: 'full', timeStyle: 'short' }) + ' (UAE time)';\n}\n\n// The interview invitation.\nfunction interviewEmail(name, jobTitle, candidate) {\n  const type = candidate.interview_type === 'technical' ? 'Technical interview' : 'HR interview';\n  const lines = [\n    'Hi ' + name + ',',\n    '',\n    'Thank you for applying for the ' + jobTitle + ' position. We would like to invite you to an interview.',\n    '',\n    'Date and time: ' + interviewTime(candidate.interview_at),\n    'Interview type: ' + type,\n    'Meeting link: ' + (candidate.meeting_link || 'We will send it before the interview'),\n    '',\n    'Please reply to this email to confirm, or tell us if you need a different time.',\n  ];\n  return { subject: 'Interview invitation: ' + jobTitle, lines };\n}\n\n// The email text for each stage.\nfunction stageEmail(stage, name, jobTitle, candidate) {\n  if (stage === 'interview') return interviewEmail(name, jobTitle, candidate);\n  if (stage === 'offer') return { subject: 'Job offer: ' + jobTitle, lines: ['Hi ' + name + ',', '', 'We are pleased to tell you that we would like to offer you the ' + jobTitle + ' position.', 'We will contact you soon with the details of the offer.'] };\n  if (stage === 'hired') return { subject: 'Welcome aboard: ' + jobTitle, lines: ['Hi ' + name + ',', '', 'Congratulations! You have been hired for the ' + jobTitle + ' position.', 'We will be in touch soon about your start date and next steps.'] };\n  return { subject: 'Your application for ' + jobTitle, lines: ['Hi ' + name + ',', '', 'Thank you for your interest in the ' + jobTitle + ' position and for the time you spent on your application.', 'After careful review, we have decided to move forward with other candidates.', 'We wish you every success in your job search.'] };\n}\n\n// Builds the email for the saved applicant, or nothing when no email is needed.\nfunction buildEmail() {\n  const request = $('Build Stage Update').first().json;\n  const previous = $('Get Previous Candidate').first().json;\n  const candidate = $input.first().json;\n  if (!needsEmail(request.changes, previous.stage) || !previous.email) return [];\n  const jobTitle = (previous.jobs && previous.jobs.title) || 'the';\n  const email = stageEmail(request.changes.stage, previous.full_name, jobTitle, candidate);\n  const message = email.lines.concat(['', 'Best regards,', COMPANY_NAME]).join('\\n');\n  return [{ json: { to: previous.email, subject: email.subject, message } }];\n}\n\nreturn buildEmail();"
+        "jsCode": "// Decides if the applicant gets an email about the new stage, and writes that email.\n\nconst COMPANY_NAME = 'The Hiring Team';\nconst EMAIL_STAGES = ['interview', 'offer', 'hired', 'rejected'];\nconst TIME_ZONE = 'Asia/Dubai';\n\n// True when HR moved the applicant to a new stage that needs an email.\nfunction needsEmail(changes, previousStage) {\n  return 'stage' in changes && changes.stage !== previousStage && EMAIL_STAGES.includes(changes.stage);\n}\n\n// The interview date and time in words, in UAE time.\nfunction interviewTime(value) {\n  if (!value) return 'To be confirmed';\n  return new Date(value).toLocaleString('en-GB', { timeZone: TIME_ZONE, dateStyle: 'full', timeStyle: 'short' }) + ' (UAE time)';\n}\n\n// The interview invitation.\nfunction interviewEmail(name, jobTitle, candidate) {\n  const type = candidate.interview_type === 'technical' ? 'Technical interview' : 'HR interview';\n  const lines = [\n    'Hi ' + name + ',',\n    '',\n    'Thank you for applying for the ' + jobTitle + ' position. We would like to invite you to an interview.',\n    '',\n    'Date and time: ' + interviewTime(candidate.interview_at),\n    'Interview type: ' + type,\n    'Meeting link: ' + (candidate.meeting_link || 'We will send it before the interview'),\n    '',\n    'Please reply to this email to confirm, or tell us if you need a different time.',\n  ];\n  return { subject: 'Interview invitation: ' + jobTitle, lines };\n}\n\n// The email text for each stage.\nfunction stageEmail(stage, name, jobTitle, candidate) {\n  if (stage === 'interview') return interviewEmail(name, jobTitle, candidate);\n  if (stage === 'offer') return { subject: 'Job offer: ' + jobTitle, lines: ['Hi ' + name + ',', '', 'We are pleased to tell you that we would like to offer you the ' + jobTitle + ' position.', 'We will contact you soon with the details of the offer.'] };\n  if (stage === 'hired') return { subject: 'Welcome aboard: ' + jobTitle, lines: ['Hi ' + name + ',', '', 'Congratulations! You have been hired for the ' + jobTitle + ' position.', 'We will be in touch soon about your start date and next steps.'] };\n  return { subject: 'Your application for ' + jobTitle, lines: ['Hi ' + name + ',', '', 'Thank you for your interest in the ' + jobTitle + ' position and for the time you spent on your application.', 'After careful review, we have decided to move forward with other candidates.', 'We wish you every success in your job search.'] };\n}\n\n// Builds the email for the saved applicant, or nothing when no email is needed.\nfunction buildEmail() {\n  const request = $('Build Stage Update').first().json;\n  const previous = $('Get Previous Candidate').first().json;\n  const candidate = $input.first().json;\n  if (!needsEmail(request.changes, previous.stage) || !previous.email) return [];\n  const jobTitle = (previous.jobs && previous.jobs.title) || 'the';\n  const email = stageEmail(request.changes.stage, previous.full_name, jobTitle, candidate);\n  const message = email.lines.concat(['', 'Best regards,', COMPANY_NAME]).join('\\n');\n  return [{ json: { to: previous.email, subject: email.subject, message } }];\n}\n\n// The public demo never emails anyone. Only a server set to private mode sends.\nif ($env.HIRELENS_MODE !== 'private') return [];\nreturn buildEmail();"
       },
       "id": "d66f0af4-03e2-443f-bbaf-b698d5d7316b",
       "name": "Build Email",
@@ -230,8 +234,7 @@
           "id": "Jaa9oPVORpqiP47k",
           "name": "Gmail account"
         }
-      },
-      "onError": "continueRegularOutput"
+      }
     },
     {
       "parameters": {
@@ -270,7 +273,7 @@
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ JSON.stringify({ ok: false, error: \"invalid_request\", message: $json.error }) }}",
+        "responseBody": "={{ JSON.stringify({ ok: false, error: $json.code, message: $json.error }) }}",
         "options": {
           "responseCode": 400
         }
@@ -402,12 +405,11 @@
     "executionOrder": "v1",
     "binaryMode": "separate",
     "errorWorkflow": "eGFln5rPOl0IiNUx",
-    "callerPolicy": "workflowsFromSameOwner"
+    "callerPolicy": "workflowsFromSameOwner",
+    "saveDataSuccessExecution": "none"
   },
   "versionId": "77ec29a6-578e-4567-becf-fcd5043778da",
-  "meta": {
-    "instanceId": "51718d675df0744bcbaf923a0726fcd9e53c3c4aa671e45d38764b6c3359f352"
-  },
+  "meta": {},
   "nodeGroups": [],
   "id": "rXau478dImQf0r07",
   "tags": []

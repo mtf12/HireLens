@@ -53,10 +53,10 @@
     },
     {
       "parameters": {
-        "sendTo": "mohammedtalaatfayez@icloud.com",
+        "sendTo": "={{ $env.HIRELENS_ALERT_EMAIL }}",
         "subject": "={{ 'CV Analysis error: ' + $('Error Trigger').item.json.workflow.name }}",
         "emailType": "text",
-        "message": "=Workflow: {{ $('Error Trigger').item.json.workflow.name }}\nNode: {{ $('Error Trigger').item.json.execution.lastNodeExecuted }}\nError: {{ String($('Error Trigger').item.json.execution.error.message).slice(0, 500) }}\n\nOpen the failed execution:\n{{ $('Error Trigger').item.json.execution.url }}\n\nFurther errors from this workflow in the next hour are logged in workflow_errors but not emailed.",
+        "message": "=Workflow: {{ $('Error Trigger').item.json.workflow.name }}\nNode: {{ $('Error Trigger').item.json.execution.lastNodeExecuted }}\nError: {{ String($('Error Trigger').item.json.execution.error.message).slice(0, 500) }}\n\nOpen the failed execution (not kept for runs that handle uploaded CVs):\n{{ $('Error Trigger').item.json.execution.url }}\n\nFurther errors from this workflow in the next hour are logged in workflow_errors but not emailed.",
         "options": {
           "appendAttribution": false
         }
@@ -80,7 +80,7 @@
     },
     {
       "parameters": {
-        "url": "https://zbcukhcctliduxbvflce.supabase.co/rest/v1/workflow_errors",
+        "url": "={{ $env.HIRELENS_SUPABASE_URL }}/rest/v1/workflow_errors",
         "authentication": "predefinedCredentialType",
         "nodeCredentialType": "supabaseApi",
         "sendQuery": true,
@@ -207,10 +207,7 @@
     "availableInMCP": false
   },
   "versionId": "aeb23470-0bce-4505-af03-16febe6bcd0e",
-  "meta": {
-    "templateCredsSetupCompleted": true,
-    "instanceId": "51718d675df0744bcbaf923a0726fcd9e53c3c4aa671e45d38764b6c3359f352"
-  },
+  "meta": {},
   "nodeGroups": [],
   "id": "eGFln5rPOl0IiNUx",
   "tags": []

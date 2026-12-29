@@ -98,7 +98,7 @@ async function createJob(fields) {
   const res = await hrPost('/jobs', withValues(fields));
   if (expiredIf403(res)) return false;
   if (!res.ok || !res.data || !res.data.id) {
-    setNotice($('job-notice'), 'error', t(res.status === 0 ? 'common.offline' : 'jobForm.errCreate'));
+    setNotice($('job-notice'), 'error', notSavedText(res, 'jobForm.errCreate'));
     return false;
   }
   let job = { ...fields, ...res.data };
@@ -125,7 +125,7 @@ async function saveJobEdits(job, fields) {
   if (!Object.keys(changed).length) return true;
   const update = await updateJob(job, changed);
   if (!update.ok) {
-    setNotice($('job-notice'), 'error', t(update.status === 0 ? 'common.offline' : 'jobForm.errUpdate'));
+    setNotice($('job-notice'), 'error', notSavedText(update, 'jobForm.errUpdate'));
     return false;
   }
   replaceJob(update.job);
@@ -133,11 +133,11 @@ async function saveJobEdits(job, fields) {
   return true;
 }
 
-// Send changed fields to /job-update; returns { ok, status, job } with the saved position.
+// Send changed fields to /job-update; returns { ok, status, data, job } with the saved position.
 async function updateJob(job, fields) {
   const res = await hrPost('/job-update', { job_id: job.id, fields });
   if (expiredIf403(res)) return { ok: false, status: 403, job };
   const ok = res.ok && !(res.data && res.data.ok === false);
   const saved = ok && res.data && res.data.job ? res.data.job : {};
-  return { ok, status: res.status, job: ok ? { ...job, ...fields, ...saved } : job };
+  return { ok, status: res.status, data: res.data, job: ok ? { ...job, ...fields, ...saved } : job };
 }
