@@ -1,6 +1,6 @@
--- CV Analysis: database schema (PostgreSQL / Supabase).
+-- HireLens: database schema (PostgreSQL / Supabase).
 -- Run this once in the Supabase SQL editor on a new project.
--- The evaluation tables live in eval/eval_cases.sql.
+-- The evaluation tables live in database/eval_cases.sql.
 
 create table jobs (
   id uuid primary key default gen_random_uuid(),
