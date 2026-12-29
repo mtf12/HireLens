@@ -1,5 +1,7 @@
 # HireLens
 
+[![Tests](https://github.com/mtf12/HireLens/actions/workflows/tests.yml/badge.svg)](https://github.com/mtf12/HireLens/actions/workflows/tests.yml)
+
 > [!NOTE]
 > **Live demo:** https://cv-screener-frontend-eight.vercel.app\
 > HR dashboard: https://cv-screener-frontend-eight.vercel.app/hr.html\
@@ -157,7 +159,7 @@ docs/          screenshots used in this README
 frontend/      the pages (careers, position, apply, privacy, HR), js/, css/, fonts and tests
 workflows/     the ten n8n workflows, ready to import
 database/      schema.sql, migrations/, and the accuracy check's test cases
-.github/       the action that keeps the Supabase project active
+.github/       GitHub Actions: frontend tests on every push, and keeping the Supabase project active
 ```
 
 ---
@@ -245,6 +247,8 @@ frontend/
 ```bash
 cd frontend && node --test
 ```
+
+GitHub Actions runs them on every push and pull request.
 
 ### 5. Put it online (optional)
 
