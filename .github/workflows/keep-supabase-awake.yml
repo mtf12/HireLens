@@ -10,7 +10,7 @@ jobs:
   ping:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Read one open job from Supabase
         run: |
           URL=$(grep -oE "SUPABASE_URL: '[^']+'" frontend/config.js | cut -d"'" -f2)
