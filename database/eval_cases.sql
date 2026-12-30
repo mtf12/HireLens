@@ -26,6 +26,8 @@ create table if not exists eval_runs (
 -- attempted = every case of the run, total = the ones that got a score, not_scored = the ids of the rest.
 alter table eval_runs add column if not exists attempted int;
 alter table eval_runs add column if not exists not_scored jsonb;
+-- generated_issues = generated CVs that broke their plan or were cut off, so they were never scored.
+alter table eval_runs add column if not exists generated_issues jsonb;
 
 alter table eval_cases enable row level security;
 alter table eval_runs enable row level security;
