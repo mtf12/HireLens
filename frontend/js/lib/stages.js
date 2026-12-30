@@ -2,7 +2,7 @@
 
 const STAGE_KEYS = ['new', 'screened', 'shortlisted', 'interview', 'offer', 'hired', 'rejected'];
 
-// The AI result of a candidate ({ status, score, reason }), or null when it was not screened yet.
+// The AI result of a candidate ({ status, score, reason, outdated, cv_truncated, run_id }), or null when it was not screened yet.
 function aiResult(candidate) {
   if (!candidate) return null;
   const screenings = candidate.screenings;
@@ -19,10 +19,15 @@ function aiScore(candidate) {
   return Number.isFinite(n) ? Math.max(0, Math.min(100, Math.round(n))) : null;
 }
 
-// The stage the AI result points to: new, shortlisted, rejected or screened.
+// True when the position changed after the AI result, so the result no longer answers today's requirements.
+function isOutdated(candidate) {
+  return Boolean((aiResult(candidate) || {}).outdated);
+}
+
+// The stage the AI result points to: new, shortlisted, rejected or screened. An outdated result points to nothing, so it is new again.
 function aiStage(candidate) {
   const result = aiResult(candidate);
-  if (!result) return 'new';
+  if (!result || isOutdated(candidate)) return 'new';
   const status = String(result.status).toLowerCase();
   if (status === 'accepted') return 'shortlisted';
   if (status === 'rejected') return 'rejected';
@@ -53,5 +58,5 @@ function countStages(candidates) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { STAGE_KEYS, aiResult, aiScore, aiStage, normalizeStage, effectiveStage, countStages };
+  module.exports = { STAGE_KEYS, aiResult, aiScore, isOutdated, aiStage, normalizeStage, effectiveStage, countStages };
 }

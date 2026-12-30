@@ -95,6 +95,7 @@ function aiSection(c) {
     el('div', { class: 'ai-line' },
       el('span', { class: 'badge st-' + aiStage(c), text: verdictLabel(c) }),
       scoreBar(c)),
+    ...aiNotes(c).map((text) => el('p', { class: 'notice warn', text })),
     el('p', { class: 'ai-reason', text: result && result.reason ? result.reason : t('cand.notScreened') }));
 }
 

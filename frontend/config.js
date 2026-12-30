@@ -4,7 +4,7 @@ window.CV_CONFIG = {
   API_BASE: 'https://slush-dean-caddie.ngrok-free.dev/webhook',
 
   // Release version, added to every CSS and JS link. Change it on each release so browsers fetch the new files.
-  VERSION: '2026.12.29.1',
+  VERSION: '2026.12.30.1',
 
   // Shows the public demo notices. It only changes texts: the limits of the demo are set on the n8n server (HIRELENS_MODE).
   DEMO: true,

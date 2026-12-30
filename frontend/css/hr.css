@@ -159,7 +159,7 @@ thead th{position:sticky;inset-block-start:0;background:var(--surface);z-index:1
 [dir=rtl] .stage-select{background-position:left 10px center}
 .stage-select.lg{font-size:14px;padding-block:7px;padding-inline:14px 32px}
 .stage-select option{color:var(--text);background:var(--surface)}
-.stage-note{margin-block-start:6px;font-size:11px;color:var(--muted);white-space:nowrap}
+.stage-note{margin-block-start:6px;font-size:11px;color:var(--muted);max-inline-size:170px}
 .score{display:flex;align-items:center;gap:8px}
 .score-bar{inline-size:64px;block-size:5px;background:var(--soft);border-radius:3px;overflow:hidden}
 .score-fill{display:block;block-size:100%;background:var(--c);transition:inline-size .8s var(--ease)}
@@ -192,7 +192,7 @@ thead th{position:sticky;inset-block-start:0;background:var(--surface);z-index:1
 .section-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .section-foot{display:flex;justify-content:flex-end}
 .stage-line{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
-.stage-line .stage-note{margin:0;font-size:12px}
+.stage-line .stage-note{margin:0;font-size:12px;max-inline-size:none}
 .quote{padding:10px 14px;border-inline-start:3px solid var(--c,var(--line));background:var(--soft);border-radius:10px;font-size:14px}
 .ai-line{display:flex;align-items:center;gap:14px}
 .ai-reason{color:var(--muted);font-size:14px}

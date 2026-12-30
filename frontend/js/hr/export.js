@@ -17,6 +17,7 @@ function csvColumns() {
     { label: t('csv.aiVerdict'), value: (c) => verdictLabel(c) },
     { label: t('csv.aiScore'), value: (c) => aiScore(c) },
     { label: t('csv.aiReason'), value: (c) => (aiResult(c) || {}).reason },
+    { label: t('csv.aiNotes'), value: (c) => aiNotes(c).join(' ') },
     { label: t('csv.stageReason'), value: (c) => c.stage_reason },
     { label: t('csv.interviewAt'), value: (c) => c.interview_at },
     { label: t('csv.interviewAverage'), value: (c) => interviewAverage(c.interview_scores) },

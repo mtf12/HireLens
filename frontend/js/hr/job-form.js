@@ -130,6 +130,8 @@ async function saveJobEdits(job, fields) {
   }
   replaceJob(update.job);
   toast(t('jobForm.updated'));
+  // The AI results depend on these two, so show at once which ones are outdated.
+  if (('title' in changed || 'requirements' in changed) && hr.job && hr.job.id === job.id) loadCandidates();
   return true;
 }
 

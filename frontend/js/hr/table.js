@@ -76,7 +76,14 @@ function verdictLabel(candidate) {
   const result = aiResult(candidate);
   if (!result) return t('ai.none');
   const status = String(result.status).toLowerCase();
-  return ['accepted', 'rejected'].includes(status) ? t('ai.' + status) : String(result.status);
+  const verdict = ['accepted', 'rejected'].includes(status) ? t('ai.' + status) : String(result.status);
+  return isOutdated(candidate) ? t('ai.outdated', { verdict }) : verdict;
+}
+
+// What HR should know before trusting the AI result: the position changed since, or only part of the CV was read.
+function aiNotes(candidate) {
+  const result = aiResult(candidate) || {};
+  return [result.outdated && t('ai.outdatedNote'), result.cv_truncated && t('ai.truncatedNote')].filter(Boolean);
 }
 
 // The AI and HR line under the stage, e.g. "AI: Rejected 45 · HR: Interview".
@@ -139,7 +146,8 @@ function candidateRow(c) {
       experienceText(c.years_experience) && el('div', { class: 'sub', text: experienceText(c.years_experience) }),
       education && el('div', { class: 'sub clamp-2', dir: 'auto', text: education, title: education })),
     el('td', { class: 'sub nowrap', text: formatDate(c.created_at, locale()) || '—' }),
-    el('td', { class: 'result' }, stageSelect(c), el('div', { class: 'stage-note', text: aiHrLine(c) })),
+    el('td', { class: 'result' }, stageSelect(c), el('div', { class: 'stage-note', text: aiHrLine(c) }),
+      result && result.cv_truncated && el('div', { class: 'stage-note', text: t('ai.truncated') })),
     el('td', {}, scoreBar(c)),
     el('td', { class: 'reason' }, el('span', { class: 'clamp-2', dir: 'auto', text: result && result.reason ? result.reason : t('cand.notScreened') })),
     el('td', { class: 'cell-action' }, c.cv_path

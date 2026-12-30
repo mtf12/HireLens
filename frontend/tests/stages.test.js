@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { effectiveStage, normalizeStage, countStages, aiScore } = require('../js/lib/stages.js');
+const { effectiveStage, normalizeStage, countStages, aiScore, isOutdated } = require('../js/lib/stages.js');
 
 const ai = (status, score) => ({ screenings: [{ status, score, reason: 'r' }] });
 
@@ -43,4 +43,13 @@ test('countStages counts every stage plus all', () => {
   assert.equal(counts.shortlisted, 1);
   assert.equal(counts.hired, 1);
   assert.equal(counts.rejected, 0);
+});
+
+test('an outdated result keeps its score but no longer decides the stage; the stage HR chose stays', () => {
+  const old = { screenings: [{ status: 'Accepted', score: 90, reason: 'r', outdated: true }] };
+  assert.ok(isOutdated(old));
+  assert.ok(!isOutdated(ai('accepted', 90)) && !isOutdated({}));
+  assert.equal(aiScore(old), 90);
+  assert.equal(effectiveStage(old), 'new');
+  assert.equal(effectiveStage({ ...old, stage: 'offer' }), 'offer');
 });

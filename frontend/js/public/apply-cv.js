@@ -75,9 +75,9 @@ async function attachOnly(file) {
   const notice = $('apply-notice');
   if (!checkFile(file, notice)) return;
   clearNotice($('fill-notice'));
-  const { verdict } = await readCv(file, notice, t('apply.checking'));
+  const { verdict, data } = await readCv(file, notice, t('apply.checking'));
   if (isRefused(verdict)) return rejectFile(verdict, notice);
-  clearNotice(notice);
+  setNotice(notice, 'warn', longCvText(data));
   toast(t('apply.attached'));
 }
 
@@ -91,9 +91,14 @@ async function autofill(file) {
   if (isRefused(verdict)) return rejectFile(verdict, notice);
   if (verdict === 'unavailable') return setNotice(notice, 'error', t('apply.autofillDown'));
   const filled = fillForm(data);
-  if (!filled) return setNotice(notice, 'warn', t('apply.nothingRead'));
-  saveDraft(applyState.job.id);
-  setNotice(notice, 'warn', plural('apply.filled', filled));
+  if (filled) saveDraft(applyState.job.id);
+  const result = filled ? plural('apply.filled', filled) : t('apply.nothingRead');
+  setNotice(notice, 'warn', [result, longCvText(data)].filter(Boolean).join(' '));
+}
+
+// Says that the CV is too long for the AI to read in full, or '' when all of it was read.
+function longCvText(data) {
+  return data && data.cv_truncated ? t('apply.longCv') : '';
 }
 
 // Fill in the form from the fictional CV that comes with the site.
