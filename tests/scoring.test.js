@@ -27,8 +27,8 @@ test('one ordinary line missing still passes', async () => {
 });
 
 test('a missing or partly met must-have line stays under the pass mark', async () => {
-  assert.equal(await score({ must_have_results: 'missing' }), 69);
-  assert.equal(await score({ must_have_results: 'partial' }), 69);
+  assert.equal(await score({ must_have_results: 'missing', required_met: 2 }), 69);
+  assert.equal(await score({ must_have_results: 'partial', required_met: 2, required_partial: 1 }), 69);
 });
 
 test('too few relevant years stay under the pass mark', async () => {
@@ -38,7 +38,7 @@ test('too few relevant years stay under the pass mark', async () => {
 test('someone who left the field long ago, or was never in it, is rejected', async () => {
   assert.equal(await score({ months_since_relevant_work: 12 }), 95);
   assert.equal(await score({ months_since_relevant_work: 13 }), 65);
-  assert.equal(await score({ months_since_relevant_work: 999 }), 30);
+  assert.equal(await score({ months_since_relevant_work: 999, relevant_years: 0, min_years_required: 0 }), 30);
 });
 
 test('an incomplete AI answer is an error, never a score', async () => {
@@ -75,6 +75,54 @@ test('a must-have result is met, partial or missing, one for each marked line', 
   for (const text of ['met, met', 'Met,MET', '1. met, 2. met', 'met\nmet', 'met; met.']) assert.equal(await score({ must_have_results: text }, two), 100, text);
   assert.equal(await score({ must_have_results: 'none' }, 'Python'), 100);
   await assert.rejects(score({ must_have_results: 'met' }, 'Python'), /Expected 0 must-have/);
+});
+
+// An answer about required items only: how many there are, met and partly met, and the must-have results.
+const required = (required_total, required_met, required_partial, must_have_results) => ({ required_total, required_met, required_partial, must_have_results, preferred_total: 0, preferred_met: 0 });
+
+test('must-have results that contradict the required counts are refused', async () => {
+  const one = 'Must have: Python';
+  await assert.rejects(score(required(0, 0, 0, 'met'), one), /1 must-have items met, but only 0/);
+  await assert.rejects(score(required(1, 1, 0, 'missing'), one), /1 must-have items missing, but only 0/);
+  await assert.rejects(score(required(1, 0, 0, 'met'), one), /1 must-have items met, but only 0/);
+  await assert.rejects(score(required(1, 0, 1, 'met'), one), /1 must-have items met/);
+  await assert.rejects(score(required(1, 0, 1, 'missing'), one), /1 must-have items missing/);
+  await assert.rejects(score(required(1, 1, 0, 'partial'), one), /1 must-have items partial/);
+  await assert.rejects(score(required(1, 0, 0, 'partial'), one), /1 must-have items partial/);
+  await assert.rejects(score(required(0, 0, 0, 'missing'), one), /1 must-have items missing/);
+  const two = 'Must have: Python\nMust have: SQL\nDocker';
+  await assert.rejects(score(required(1, 1, 0, 'met, met'), two), /2 must-have items met, but only 1/);
+  await assert.rejects(score(required(3, 3, 0, 'met, missing'), two), /1 must-have items missing/);
+  await assert.rejects(score(required(3, 1, 0, 'met, met'), two), /2 must-have items met, but only 1/);
+});
+
+test('must-have results that fit the required counts are scored as before', async () => {
+  const one = 'Must have: Python';
+  assert.equal(await score(required(1, 1, 0, 'met'), one), 100);
+  assert.equal(await score(required(1, 0, 1, 'partial'), one), 68);
+  assert.equal(await score(required(1, 0, 0, 'missing'), one), 35);
+  const mixed = 'Must have: Python\nMust have: SQL\nDocker\nLinux';
+  assert.equal(await score(required(4, 4, 0, 'met, met'), mixed), 100);
+  assert.equal(await score(required(4, 2, 0, 'met, met'), mixed), 68);
+  assert.equal(await score(required(4, 3, 0, 'met, missing'), mixed), 69);
+  assert.equal(await score(required(4, 2, 1, 'met, partial'), mixed), 69);
+  assert.equal(await score(required(2, 1, 0, 'none'), 'Python\nSQL'), 68);
+});
+
+test('a must-have line about years is not one of the required items', async () => {
+  for (const line of ['Must have: 3 years in sales', 'Must have: at least 2+ years of experience', 'Must have: 3-5 years of experience', 'Must have: two years in retail', 'Must have: 18 months in a call centre', 'Must have: خبرة ٣ سنوات']) {
+    assert.equal(await score(required(0, 0, 0, 'met'), line), 100, line);
+    assert.equal(await score(required(0, 0, 0, 'missing'), line), 69, line);
+    assert.equal(await score(required(1, 1, 0, 'met, met'), line + '\nMust have: SQL'), 100, line);
+    await assert.rejects(score(required(1, 0, 0, 'met, met'), line + '\nMust have: SQL'), /1 must-have items met, but only 0/, line);
+  }
+  // Not a length of experience, so it is counted.
+  await assert.rejects(score(required(0, 0, 0, 'met'), 'Must have: Month-end and year-end closing'), /1 must-have items met/);
+});
+
+test('relevant years contradict never having worked in the field', async () => {
+  await assert.rejects(score({ months_since_relevant_work: 999, relevant_years: 2 }), /never in the field/);
+  assert.equal(await score({ months_since_relevant_work: 0, relevant_years: 0 }), 69);
 });
 
 test('an answer without a real reason is refused', async () => {
