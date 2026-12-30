@@ -15,6 +15,12 @@ The webhooks the pages call. The base address is `API_BASE` in `frontend/config.
 | POST | `/candidate-stage` | HR | JSON `{candidate_id, …}` with the fields to change | `{"ok": true, "candidate": …}` |
 | GET | `/cv-link?path=…` | HR | | `{url}`, valid for 200 seconds |
 
+Application deadlines use Dubai time (Asia/Dubai), including the entire closing day.
+
+In private mode, setting `stage` to `interview` requires a future `interview_at` and an explicit
+`interview_type` (`hr` or `technical`). Omitted meeting links and interviewer names are cleared.
+Schedule interviews individually. The public demo never sends invitations.
+
 Each applicant in `/candidates` has a `screenings` list with one result, or none:
 
 | Field | Meaning |

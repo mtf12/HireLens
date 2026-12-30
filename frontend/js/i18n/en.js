@@ -412,6 +412,7 @@ const I18N_EN = {
 
   'interview.dialogTitle': 'Interview',
   'interview.title': 'Interview',
+  'interview.future': 'Choose a future date and time.',
   'interview.at': 'Date and time',
   'interview.typeLabel': 'Type',
   'interview.type.hr': 'HR interview',

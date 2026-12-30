@@ -6,7 +6,7 @@ const SORT_FIELDS = ['score', 'applied', 'name', 'experience'];
 
 // The value a candidate is sorted by for one field, or null when it has none.
 function sortValue(candidate, field) {
-  if (field === 'score') return aiScore(candidate);
+  if (field === 'score') return currentScore(candidate);
   if (field === 'applied') {
     const time = Date.parse(candidate.created_at || '');
     return Number.isFinite(time) ? time : null;

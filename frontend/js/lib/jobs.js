@@ -20,12 +20,13 @@ function jobStatus(job) {
   return JOB_STATUSES.includes(value) ? value : 'open';
 }
 
-// Today's date as "YYYY-MM-DD" in local time, used to compare with deadlines.
-function todayText(now) {
-  const date = now ? new Date(now) : new Date();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return date.getFullYear() + '-' + month + '-' + day;
+// Match the application deadline enforced by the submission workflow.
+const dubaiDate = new Intl.DateTimeFormat('sv-SE', {
+  timeZone: 'Asia/Dubai', year: 'numeric', month: '2-digit', day: '2-digit',
+});
+
+function todayText(now = new Date()) {
+  return dubaiDate.format(now);
 }
 
 // True when the position has a deadline that is already over (the deadline day itself still counts).

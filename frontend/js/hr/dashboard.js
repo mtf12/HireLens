@@ -6,7 +6,7 @@ let countedJobId = null;
 // The stage counts and the average AI score of the selected position, without outdated results (null when nobody is scored).
 function dashboardNumbers(candidates) {
   const counts = countStages(candidates);
-  const scores = candidates.filter((c) => !isOutdated(c)).map(aiScore).filter((score) => score !== null);
+  const scores = candidates.map(currentScore).filter((score) => score !== null);
   const average = scores.length ? Math.round(scores.reduce((sum, n) => sum + n, 0) / scores.length) : null;
   return { counts, average, scored: scores.length, total: counts.all };
 }

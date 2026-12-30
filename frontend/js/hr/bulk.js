@@ -2,6 +2,7 @@
 
 // Move every selected applicant to a stage, asking the reason once.
 async function bulkMove(stage) {
+  if (stage === 'interview') return;
   const list = selectedCandidates();
   if (!list.length) return;
   const reason = await askReason(stage, plural('bulk.selected', list.length));
@@ -9,14 +10,14 @@ async function bulkMove(stage) {
   const progress = toast(t('bulk.progress', { done: 0, total: list.length }), 'info', { duration: 0 });
   const failed = [];
   for (const [index, candidate] of list.entries()) {
-    const ok = await saveCandidateFields(candidate, { stage, stage_reason: reason });
+    const ok = await saveCandidateFields(candidate, { stage, stage_reason: reason }, { redraw: false });
     if (!hr.key) return progress.close();
     if (ok) hr.selected.delete(String(candidate.id));
     else failed.push(candidate.full_name || String(candidate.id));
     progress.update(t('bulk.progress', { done: index + 1, total: list.length }));
   }
   progress.close();
-  renderSelection();
+  renderCandidatesUi();
   reportBulkResult(list.length, failed, stage);
 }
 
@@ -38,7 +39,7 @@ function bulkMoveFromBar() {
 function fillBulkStages() {
   $('bulk-stage').replaceChildren(
     el('option', { value: '', text: t('bulk.moveTo'), disabled: true, hidden: true }),
-    ...STAGE_KEYS.map((key) => el('option', { value: key, text: stageLabel(key) })),
+    ...STAGE_KEYS.filter((key) => key !== 'interview').map((key) => el('option', { value: key, text: stageLabel(key) })),
   );
   resetBulkStage();
 }

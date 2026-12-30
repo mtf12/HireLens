@@ -5,10 +5,11 @@ const interviewState = { resolve: null };
 // Ask the interview details; resolves with the fields to save, or null when cancelled.
 function askInterview(candidate) {
   $('interview-who').textContent = candidate.full_name || '';
-  $('iv-at').value = toLocalInputValue(candidate.interview_at);
-  $('iv-type').value = candidate.interview_type === 'technical' ? 'technical' : 'hr';
-  $('iv-interviewer').value = candidate.interviewer || '';
-  $('iv-link').value = candidate.meeting_link || '';
+  const previous = candidate.stage === 'interview' ? candidate : {};
+  $('iv-at').value = toLocalInputValue(previous.interview_at);
+  $('iv-type').value = previous.interview_type === 'technical' ? 'technical' : 'hr';
+  $('iv-interviewer').value = previous.interviewer || '';
+  $('iv-link').value = previous.meeting_link || '';
   clearNotice($('interview-notice'));
   $('interview-dialog').showModal();
   $('iv-at').focus();
@@ -29,7 +30,11 @@ function readInterview() {
 function submitInterview(event) {
   event.preventDefault();
   if (!$('interview-form').reportValidity()) return;
-  finishInterview(readInterview());
+  const details = readInterview();
+  if (Date.parse(details.interview_at) <= Date.now()) {
+    return setNotice($('interview-notice'), 'error', t('interview.future'));
+  }
+  finishInterview(details);
 }
 
 // Close the dialog and hand back the details, or null when cancelled.

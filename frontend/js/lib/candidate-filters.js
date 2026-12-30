@@ -56,7 +56,7 @@ function filterCandidates(candidates, filters) {
   return (candidates || []).filter((c) =>
     matchesStage(c, f.stage)
     && matchesQuery(c, f.query)
-    && inRange(aiScore(c), f.scoreMin, f.scoreMax)
+    && inRange(currentScore(c), f.scoreMin, f.scoreMax)
     && inRange(toNumberOrNull(c.years_experience), f.expMin, f.expMax)
     && matchesSkills(c, f.skills));
 }

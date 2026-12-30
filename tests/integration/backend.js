@@ -155,6 +155,21 @@ for (const mode of ['demo', 'private']) {
         assert.ok(await until(() => count('workflow_errors', "workflow_name = '2-submit-application'"), 20));
       });
 
+      test('a new interview cannot silently reuse a previous appointment', async () => {
+        const { id } = await addApplicant(job, 'returning', false);
+        await backend.sql("update candidates set interview_at = '2020-01-01', meeting_link = 'https://example.com/old' where id = $1", [id]);
+        const move = { candidate_id: id, stage: 'interview' };
+        assert.equal((await hrPost('/candidate-stage', move)).status, 400);
+        const sent = () => backend.supabase.emails.filter(({ to }) => to === 'returning@example.com');
+        assert.equal(sent().length, 0);
+        const fresh = { ...move, interview_at: '2099-01-01T10:00:00Z', interview_type: 'technical' };
+        const saved = await hrPost('/candidate-stage', fresh);
+        assert.equal(saved.status, 200);
+        assert.equal(saved.data.candidate.meeting_link, null);
+        assert.ok(await until(() => sent().length, 20));
+        assert.equal(sent().length, 1);
+      });
+
       test('HR adds and edits a position, and a new stage emails the applicant once', async () => {
         const created = (await hrPost('/jobs', { title: 'New', requirements: 'SQL' })).data;
         assert.equal((await hrPost('/job-update', { job_id: created.id, fields: { department: 'Data' } })).data.job.department, 'Data');

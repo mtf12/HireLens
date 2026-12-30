@@ -44,3 +44,11 @@ test('inRange and hasAdvancedFilters handle empty values', () => {
   assert.equal(hasAdvancedFilters({ scoreMin: '0' }), true);
   assert.equal(hasAdvancedFilters({ skills: ' , ' }), false);
 });
+
+test('an old score stays visible but cannot qualify for a score range', () => {
+  const old = { screenings: [{ status: 'accepted', score: 95, outdated: true }] };
+  assert.deepEqual(filterCandidates([old], {}), [old]);
+  assert.deepEqual(filterCandidates([old], { scoreMin: 90 }), []);
+  assert.deepEqual(filterCandidates([old], { scoreMax: 100 }), []);
+  assert.equal(aiScore(old), 95);
+});

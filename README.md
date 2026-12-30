@@ -95,7 +95,7 @@ An AI answer that contradicts itself, such as more requirements met than there a
 
 The label is a suggestion for sorting applicants. Moving someone to another stage is always a person's action.
 
-**When a position changes:** each result is saved with the title and requirements it was based on. If HR edits either one, the result is marked "outdated" and stops suggesting a stage. The next **Screen with AI** includes those applicants. Nothing is screened again by itself, the stage HR chose stays, and a replaced result is kept in `screening_history`.
+**When a position changes:** each result is saved with the title and requirements it was based on. If HR edits either one, the result is marked "outdated" and stops suggesting a stage. Its score remains visible for reference but is excluded from the average, score ranges and ranking. The next **Screen with AI** includes those applicants. Nothing is screened again by itself, the stage HR chose stays, and a replaced result is kept in `screening_history`.
 
 ## Evaluation
 

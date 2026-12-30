@@ -24,6 +24,11 @@ function isOutdated(candidate) {
   return Boolean((aiResult(candidate) || {}).outdated);
 }
 
+// Historical scores stay visible, but only current scores count toward ranking and filters.
+function currentScore(candidate) {
+  return isOutdated(candidate) ? null : aiScore(candidate);
+}
+
 // The stage the AI result points to: new, shortlisted, rejected or screened. An outdated result points to nothing, so it is new again.
 function aiStage(candidate) {
   const result = aiResult(candidate);
@@ -58,5 +63,5 @@ function countStages(candidates) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { STAGE_KEYS, aiResult, aiScore, isOutdated, aiStage, normalizeStage, effectiveStage, countStages };
+  module.exports = { STAGE_KEYS, aiResult, aiScore, currentScore, isOutdated, aiStage, normalizeStage, effectiveStage, countStages };
 }

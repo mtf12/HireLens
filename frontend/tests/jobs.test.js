@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const jobs = require('../js/lib/jobs.js');
 
-const today = new Date(2026, 11, 15);
+const today = new Date('2026-12-15T08:00:00Z');
 
 test('a position without a status counts as open', () => {
   assert.equal(jobs.jobStatus({}), 'open');
@@ -51,4 +51,10 @@ test('sidebar sorts: oldest, name Z–A, status with open first, newest when unk
   assert.deepEqual(jobs.sortJobs(list, 'title-desc').map((j) => j.id), [2, 1, 3]);
   assert.deepEqual(jobs.sortJobs(list, 'status').map((j) => j.id), [3, 2, 1]);
   assert.deepEqual(jobs.sortJobs(list, 'unknown').map((j) => j.id), [2, 3, 1]);
+});
+
+test('the last day to apply ends at midnight in Dubai for every visitor', () => {
+  const job = { deadline: '2026-12-30' };
+  assert.equal(jobs.isOpenForApplicants(job, new Date('2026-12-30T19:59:59Z')), true);
+  assert.equal(jobs.isOpenForApplicants(job, new Date('2026-12-30T20:00:00Z')), false);
 });

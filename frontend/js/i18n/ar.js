@@ -412,6 +412,7 @@ const I18N_AR = {
 
   'interview.dialogTitle': 'المقابلة',
   'interview.title': 'المقابلة',
+  'interview.future': 'اختر موعدًا في المستقبل.',
   'interview.at': 'التاريخ والوقت',
   'interview.typeLabel': 'النوع',
   'interview.type.hr': 'مقابلة موارد بشرية',

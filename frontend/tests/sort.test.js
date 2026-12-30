@@ -35,3 +35,11 @@ test('clicking the same header flips, a new header starts at its natural directi
   assert.deepEqual(nextSort({ field: 'score', dir: 'desc' }, 'name'), { field: 'name', dir: 'asc' });
   assert.deepEqual(nextSort({ field: 'name', dir: 'asc' }, 'applied'), { field: 'applied', dir: 'desc' });
 });
+
+test('outdated scores sort after current ones in both directions', () => {
+  const old = { screenings: [{ status: 'accepted', score: 95, outdated: true }] };
+  const current = { screenings: [{ status: 'accepted', score: 80 }] };
+  for (const dir of ['asc', 'desc']) {
+    assert.deepEqual(sortCandidates([old, current], 'score', dir), [current, old]);
+  }
+});

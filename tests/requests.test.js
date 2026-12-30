@@ -84,3 +84,16 @@ test('the demo never makes an email; a private server emails once, for a new sta
   }
   assert.deepEqual(await buildEmail('shortlisted', 'new', isPrivate), []);
 });
+
+test('private interview invitations need a new future appointment and explicit type', async () => {
+  const env = { HIRELENS_MODE: 'private' };
+  const appointment = { stage: 'interview', interview_at: '2099-01-01T10:00:00Z', interview_type: 'technical' };
+  for (const fields of [{ stage: 'interview' }, { ...appointment, interview_type: null },
+    { ...appointment, interview_at: '2020-01-01T10:00:00Z' }, { ...appointment, interview_at: null }]) {
+    assert.equal((await checkStage(fields, env)).valid, false);
+  }
+  const { valid, changes } = await checkStage(appointment, env);
+  assert.equal(valid, true);
+  assert.equal(changes.meeting_link, null);
+  assert.equal(changes.interviewer, null);
+});

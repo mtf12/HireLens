@@ -35,21 +35,21 @@ function renderCandidatesUi(errorText = '') {
 }
 
 // Merge new fields into a loaded candidate and redraw.
-function updateCandidate(id, fields) {
+function updateCandidate(id, fields, redraw) {
   const candidate = findCandidate(id);
   if (!candidate) return;
   Object.assign(candidate, fields);
-  renderCandidatesUi();
+  if (redraw) renderCandidatesUi();
 }
 
 // Save fields of one applicant through /candidate-stage; returns true when it worked (hr.lastSave keeps the answer).
-async function saveCandidateFields(candidate, fields) {
+async function saveCandidateFields(candidate, fields, { redraw = true } = {}) {
   const res = await hrPost('/candidate-stage', { candidate_id: candidate.id, ...fields });
   hr.lastSave = res;
   if (expiredIf403(res)) return false;
   if (!res.ok || (res.data && res.data.ok === false)) return false;
   const saved = res.data && res.data.candidate ? res.data.candidate : {};
   const stamp = fields.stage ? { stage_changed_at: new Date().toISOString() } : {};
-  updateCandidate(candidate.id, { ...fields, ...stamp, ...saved });
+  updateCandidate(candidate.id, { ...fields, ...stamp, ...saved }, redraw);
   return true;
 }
