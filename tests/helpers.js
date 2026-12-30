@@ -22,16 +22,25 @@ function access(items) {
   return { all: () => items, first: () => items[0], item: items[0] };
 }
 
-// Runs a Code node. input = its items, others = the items of other nodes by name, env = the server settings.
-async function runCode(number, name, { input = [], others = {}, env = {}, file = Buffer.alloc(0) } = {}) {
-  const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
-  const run = new AsyncFunction('$input', '$', '$env', '$now', node(number, name).parameters.jsCode);
-  const other = (key) => {
+// Items of other nodes by name, for $('Name').
+function otherNodes(others) {
+  return (key) => {
     if (!others[key]) throw new Error('This test has no items for the node ' + key);
     return access(others[key]);
   };
-  const now = { toFormat: () => '1 January 2027', year: 2027, month: 1 };
-  return run.call({ helpers: { getBinaryDataBuffer: async () => file } }, access(input), other, env, now);
 }
 
-module.exports = { files, workflows, workflow, node, runCode };
+// The value of an expression such as ={{ $json.name }}, for one item.
+function runExpression(text, { json = {}, others = {} } = {}) {
+  return new Function('$json', '$', `return (${text.match(/^=\{\{([\s\S]*)\}\}$/)[1]});`)(json, otherNodes(others));
+}
+
+// Runs a Code node. input = its items, others = the items of other nodes by name, env = the server settings.
+async function runCode(number, name, { input = [], others = {}, env = {}, file = Buffer.alloc(0) } = {}) {
+  const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
+  const run = new AsyncFunction('$input', '$', '$env', '$now', '$execution', node(number, name).parameters.jsCode);
+  const now = { toFormat: () => '1 January 2027', year: 2027, month: 1 };
+  return run.call({ helpers: { getBinaryDataBuffer: async () => file } }, access(input), otherNodes(others), env, now, { id: '7' });
+}
+
+module.exports = { files, workflows, workflow, node, runCode, runExpression };

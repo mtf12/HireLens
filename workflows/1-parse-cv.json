@@ -144,7 +144,7 @@
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ $json.output }}",
+        "responseBody": "={{ JSON.stringify(Object.assign({}, $json.output, { cv_truncated: $('Extract from File').first().json.text.slice(15000).trim() !== '' })) }}",
         "options": {
           "responseCode": 200
         }
