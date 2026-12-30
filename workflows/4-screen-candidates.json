@@ -79,6 +79,22 @@
             {
               "name": "reason",
               "value": "={{ $json.output.reason }}"
+            },
+            {
+              "name": "cv_truncated",
+              "value": "={{ $json.output.cv_truncated }}"
+            },
+            {
+              "name": "job_title",
+              "value": "={{ $('Get Job').first().json.title }}"
+            },
+            {
+              "name": "requirements",
+              "value": "={{ $('Get Job').first().json.requirements }}"
+            },
+            {
+              "name": "run_id",
+              "value": "={{ $('Check Request').first().json.run }}"
             }
           ]
         },
@@ -114,11 +130,11 @@
             },
             {
               "name": "select",
-              "value": "id,job_id,cv_text,screenings(id)"
+              "value": "id,job_id,cv_text"
             },
             {
-              "name": "={{ $('Check Request').first().json.candidate_id ? 'id' : 'screenings' }}",
-              "value": "={{ $('Check Request').first().json.candidate_id ? 'eq.' + $('Check Request').first().json.candidate_id : 'is.null' }}"
+              "name": "={{ $('Check Request').first().json.candidate_id ? 'id' : 'needs_screening' }}",
+              "value": "={{ $('Check Request').first().json.candidate_id ? 'eq.' + $('Check Request').first().json.candidate_id : 'is.true' }}"
             },
             {
               "name": "is_demo",
@@ -286,7 +302,7 @@
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ JSON.stringify({ started: true, total: $('Get Candidates').all().length }) }}",
+        "responseBody": "={{ JSON.stringify({ started: true, total: $('Get Candidates').all().length, run: $('Check Request').first().json.run }) }}",
         "options": {}
       },
       "id": "097a145e-9f09-4b8a-991d-8a831a18229c",
@@ -300,7 +316,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Checks the /screen request: job_id is required, candidate_id only when one applicant is screened again.\nconst UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;\nconst { job_id, candidate_id = null } = $input.first().json.body || {};\nconst valid = UUID_PATTERN.test(String(job_id)) && (candidate_id === null || UUID_PATTERN.test(String(candidate_id)));\nreturn [{ json: { valid, job_id, candidate_id } }];"
+        "jsCode": "// Checks the /screen request: job_id is required, candidate_id only when one applicant is screened again.\n// run names this screening. It is saved with every result, so the page can tell a new result from an old one with the same score.\nconst UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;\nconst { job_id, candidate_id = null } = $input.first().json.body || {};\nconst valid = UUID_PATTERN.test(String(job_id)) && (candidate_id === null || UUID_PATTERN.test(String(candidate_id)));\nreturn [{ json: { valid, job_id, candidate_id, run: `${$execution.id}-${Date.now()}` } }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,

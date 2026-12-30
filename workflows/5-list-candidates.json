@@ -91,7 +91,7 @@
             },
             {
               "name": "select",
-              "value": "id,created_at,full_name,email,phone,current_title,years_experience,university,degree,graduation_year,skills,cv_path,stage,stage_reason,stage_changed_at,hr_notes,interview_at,interview_type,interviewer,meeting_link,interview_scores,interview_notes,visa_status,notice_period,expected_salary,linkedin_url,application_count,screenings(status,score,reason)"
+              "value": "id,created_at,full_name,email,phone,current_title,years_experience,university,degree,graduation_year,skills,cv_path,stage,stage_reason,stage_changed_at,hr_notes,interview_at,interview_type,interviewer,meeting_link,interview_scores,interview_notes,visa_status,notice_period,expected_salary,linkedin_url,application_count,screenings(status,score,reason,cv_truncated,outdated,run_id)"
             },
             {
               "name": "order",

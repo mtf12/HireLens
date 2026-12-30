@@ -13,7 +13,9 @@ const LOCK = "select holder, ends_at from request_limits where key = 'screening:
 
 // A small valid PDF with this text; no text gives a page like a scan.
 function makePdf(text) {
-  const content = text ? `BT /F1 12 Tf 50 700 Td (${text}) Tj ET` : '';
+  // Short lines in small print, because text outside the page is not read.
+  const lines = (text.match(/.{1,100}/g) || []).map((line) => `(${line}) Tj T*`);
+  const content = text ? `BT /F1 4 Tf 4 TL 50 780 Td ${lines.join(' ')} ET` : '';
   const objects = [
     '<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
     '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
@@ -86,7 +88,9 @@ for (const mode of ['demo', 'private']) {
       }
       assert.equal((await sendCv('/parse-cv', Buffer.concat([SAMPLE_CV, Buffer.alloc(6 * 1024 * 1024)]))).status, 413);
       const read = await sendCv('/parse-cv', SAMPLE_CV);
-      assert.deepEqual([read.status, read.data.is_cv], [200, true]);
+      assert.deepEqual([read.status, read.data.is_cv, read.data.cv_truncated], [200, true, false]);
+      const long = await sendCv('/parse-cv', makePdf('Experience with SQL. '.repeat(800)));
+      assert.deepEqual([long.status, long.data.cv_truncated], [200, true]);
     });
 
     test('one client can read 10 CVs an hour', async () => {
@@ -163,16 +167,65 @@ for (const mode of ['demo', 'private']) {
       });
     }
 
-    test('a batch is scored one by one, a second run is refused, and one failure skips only that applicant', async () => {
+    test('a batch is scored one by one, a second run is refused, and a failure or an impossible AI answer skips only that applicant', async () => {
       const batch = await addJob('Batch');
-      for (const [person, text] of [['one', 'SQL'], ['two', 'FAIL SCORING'], ['three', 'SQL']]) await addApplicant(batch, person, true, text);
-      assert.deepEqual((await hrPost('/screen', { job_id: batch })).data, { started: true, total: 3 });
+      for (const [person, text] of [['one', 'SQL'], ['two', 'FAIL SCORING'], ['three', 'SQL'], ['four', 'IMPOSSIBLE ANSWER']]) await addApplicant(batch, person, true, text);
+      const { run, ...answer } = (await hrPost('/screen', { job_id: batch })).data;
+      assert.deepEqual(answer, { started: true, total: 4 });
       assert.equal((await hrPost('/screen', { job_id: batch })).data.error, 'screening_busy');
       assert.ok(await lockFree());
       const list = (await hrGet('/candidates?job_id=' + batch)).data;
       assert.deepEqual(list.filter(({ screenings }) => screenings.length).map(({ full_name }) => full_name).sort(), ['one', 'three']);
-      assert.ok(await until(() => count('workflow_errors', "message like '1 of 3 applicants were not screened%'"), 20));
+      for (const { screenings } of list.filter(({ screenings }) => screenings.length)) assert.deepEqual([screenings[0].run_id, screenings[0].outdated, screenings[0].cv_truncated], [run, false, false]);
+      assert.ok(await until(() => count('workflow_errors', "message like '2 of 4 applicants were not screened%'"), 20));
       assert.equal(await count('workflow_errors', "workflow_name = '4-screen-candidates' and node_name <> 'Report Unscored'"), 0);
+    });
+
+    test('screening again with the same outcome is saved as a new run, and the old result is kept', async () => {
+      const again = await addJob('Again');
+      const { id } = await addApplicant(again, 'again', true, 'SQL '.repeat(3750) + 'SQL');
+      const screening = async () => (await hrGet('/candidates?job_id=' + again)).data[0].screenings[0];
+      const runs = [];
+      for (let i = 0; i < 2; i += 1) {
+        const { total, run } = (await hrPost('/screen', { job_id: again, candidate_id: id })).data;
+        assert.equal(total, 1);
+        runs.push(run);
+        assert.ok(await lockFree());
+        assert.equal((await screening()).run_id, run);
+      }
+      assert.notEqual(runs[0], runs[1]);
+      assert.equal((await screening()).cv_truncated, true);
+      const history = await backend.sql('select result from screening_history where candidate_id = $1', [id]);
+      assert.deepEqual(history.map(({ result }) => [result.run_id, result.score]), [[runs[0], (await screening()).score]]);
+    });
+
+    test('a result is outdated only while the title or requirements differ from the screened ones, and then it is screened again', async () => {
+      const edited = await addJob('Edited');
+      const { id } = await addApplicant(edited, 'edited', true);
+      await backend.sql("update candidates set stage = 'interview' where id = $1", [id]);
+      const screen = async () => { const { data } = await hrPost('/screen', { job_id: edited }); if (data.total) await lockFree(); return data.total; };
+      // The demo refuses edits, so there the position is changed in the database.
+      const edit = async (fields) => {
+        if (mode === 'private') return assert.equal((await hrPost('/job-update', { job_id: edited, fields })).status, 200);
+        const names = Object.keys(fields);
+        return backend.sql(`update jobs set ${names.map((name, i) => `${name} = $${i + 2}`).join(', ')} where id = $1`, [edited, ...Object.values(fields)]);
+      };
+      const outdated = async () => (await hrGet('/candidates?job_id=' + edited)).data[0].screenings[0].outdated;
+      assert.equal(await screen(), 1);
+      await edit({ department: 'Data', salary_min: 5000, deadline: '2099-01-01', status: 'closed' });
+      await edit({ requirements: 'At least 2 years of experience\r\nMust have: SQL\n' });
+      assert.equal(await outdated(), false);
+      assert.equal(await screen(), 0);
+      await edit({ requirements: 'At least 2 years of experience\nMust have: Python' });
+      assert.equal(await outdated(), true);
+      await edit({ requirements: 'At least 2 years of experience\nMust have: SQL' });
+      assert.equal(await outdated(), false);
+      await edit({ title: 'Edited again' });
+      assert.equal(await outdated(), true);
+      assert.equal(await count('screenings', `job_id = '${edited}'`), 1);
+      assert.equal(await screen(), 1);
+      assert.equal(await outdated(), false);
+      assert.equal((await backend.sql('select stage from candidates where id = $1', [id]))[0].stage, 'interview');
     });
 
     test('a long run renews its lock before every applicant', async () => {

@@ -12,16 +12,17 @@ const PORTS = { postgres: 5799, supabase: 5798, n8n: 5794, broker: 5795 };
 const HR_KEY = 'tester:local-test-only';
 const SERVICE_KEY = 'local-service-key';
 
-// What the AI would answer. A CV with the words FAIL SCORING makes the scoring stop with an error.
+// What the AI would answer. A CV with the words FAIL SCORING makes the scoring stop with an error, and one with IMPOSSIBLE ANSWER gets more items met than there are.
 const FAKE_AI = {
   'Extract CV Fields': `const { text } = $('Extract from File').first().json;
 return [{ json: { output: { is_cv: /experience/i.test(text), full_name: 'Test Person', email: 'test@example.com' } } }];`,
   'Score Candidate': `const { cv_text, requirements } = $input.first().json;
 if (cv_text.includes('FAIL SCORING')) throw new Error('The test asked for a failed scoring');
 const mustHaves = requirements.split('\\n').filter((line) => /^\\W*must have:/i.test(line)).map(() => 'met').join(', ') || 'none';
-return [{ json: { output: { min_years_required: 2, relevant_years: 3, months_since_relevant_work: 0, required_total: 2, required_met: 2, required_partial: 0, preferred_total: 0, preferred_met: 0, must_have_results: mustHaves, reason: 'Test answer' } } }];`,
+return [{ json: { output: { min_years_required: 2, relevant_years: 3, months_since_relevant_work: 0, required_total: 2, required_met: cv_text.includes('IMPOSSIBLE ANSWER') ? 3 : 2, required_partial: 0, preferred_total: 0, preferred_met: 0, must_have_results: mustHaves, reason: 'Test answer' } } }];`,
 };
 
+const run = (command, args, env = process.env) => execFileSync(command, args, { env, stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8' });
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // Repeats a check until it returns something true, or gives up.
@@ -51,33 +52,43 @@ function testVersion(flow) {
   return flow;
 }
 
-// Starts everything. mode is the value of HIRELENS_MODE; stop() ends the processes and deletes the folder.
-async function startBackend(mode) {
+// Starts an empty temporary Postgres with the parts of Supabase the SQL files expect; stop() deletes it.
+async function startDatabase() {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'hirelens-'));
-  const running = [];
   const pgBin = process.env.PG_BIN ? process.env.PG_BIN + '/' : '';
-  const run = (command, args, env = process.env) => execFileSync(command, args, { env, stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8' });
+  const data = path.join(folder, 'postgres');
+  const running = [];
   const stop = async () => {
     for (const end of running.reverse()) await end();
     fs.rmSync(folder, { recursive: true, force: true });
   };
-
   try {
-    const data = path.join(folder, 'postgres');
     run(pgBin + 'initdb', ['-D', data, '-U', 'postgres', '-A', 'trust']);
     run(pgBin + 'pg_ctl', ['-D', data, '-w', '-l', path.join(folder, 'postgres.log'), '-o', `-p ${PORTS.postgres} -k "" -c listen_addresses=127.0.0.1`, 'start']);
     running.push(() => run(pgBin + 'pg_ctl', ['-D', data, '-m', 'immediate', 'stop']));
-
     const n8nFolder = path.join(run('npm', ['root', '-g']).trim(), 'n8n');
     const { Pool } = require(require.resolve('pg', { paths: [n8nFolder] }));
     const pool = new Pool({ host: '127.0.0.1', port: PORTS.postgres, user: 'postgres', database: 'postgres' });
     pool.on('error', () => {});
     running.push(() => pool.end());
-    // The parts of Supabase the SQL files expect.
     await pool.query(`create role anon; create role authenticated; create role service_role bypassrls;
       create schema storage; create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
       alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
       alter default privileges in schema public grant all on functions to anon, authenticated, service_role;`);
+    return { folder, pool, stop, sql: async (text, values) => (await pool.query(text, values)).rows };
+  } catch (error) {
+    await stop();
+    throw error;
+  }
+}
+
+// Starts everything. mode is the value of HIRELENS_MODE; stop() ends the processes and deletes the folder.
+async function startBackend(mode) {
+  const { folder, pool, sql, stop: stopDatabase } = await startDatabase();
+  const running = [stopDatabase];
+  const stop = async () => { for (const end of running.reverse()) await end(); };
+
+  try {
     const migrations = fs.readdirSync(path.join(ROOT, 'database', 'migrations')).sort().map((file) => 'migrations/' + file);
     for (const file of ['schema.sql', ...migrations, 'eval_cases.sql']) await pool.query(fs.readFileSync(path.join(ROOT, 'database', file), 'utf8'));
 
@@ -111,11 +122,11 @@ async function startBackend(mode) {
     const base = `http://127.0.0.1:${PORTS.n8n}/webhook`;
     if (!(await until(async () => (await fetch(base + '/jobs')).ok, 120))) throw new Error('n8n did not start:\n' + fs.readFileSync(path.join(folder, 'n8n.log'), 'utf8').slice(-2000));
 
-    return { base, supabase, stop, sql: async (text, values) => (await pool.query(text, values)).rows };
+    return { base, supabase, stop, sql };
   } catch (error) {
     await stop();
     throw error;
   }
 }
 
-module.exports = { startBackend, until, HR_KEY };
+module.exports = { startBackend, startDatabase, until, HR_KEY };

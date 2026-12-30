@@ -25,13 +25,12 @@ function condition(column, filter, values) {
   return `${no}t.${name(column)} ${OPERATORS[operator]} $${values.length}`;
 }
 
-// One selected column. Related rows and application_count are written as id,screenings(score).
+// One selected column. Postgres also reads a function of the row this way, such as t.application_count, and so does Supabase. Related rows are written as screenings(score).
 function selected(part) {
   const [, table, columns] = part.match(/^([a-z_]+)\((.*)\)$/) || [];
   if (part === '*') return 't.*';
-  if (part === 'application_count') return 'public.application_count(t) as application_count';
   if (!table) return 't.' + name(part);
-  const inner = `select ${columns.split(',').map(name).join(',')} from ${name(table)} r`;
+  const inner = `select ${columns.split(',').map((column) => 'r.' + name(column)).join(',')} from ${name(table)} r`;
   if (table === 'jobs') return `(select row_to_json(x) from (${inner} where r.id = t.${LINKS.jobs}) x) as jobs`;
   return `coalesce((select json_agg(x) from (${inner} where r.${LINKS[table]} = t.id) x), '[]') as ${name(table)}`;
 }
@@ -44,7 +43,6 @@ function readQuery(params) {
     else if (key === 'order') query.order = ' order by ' + value.split(',').map((part) => `t.${name(part.split('.')[0])}${part.includes('.desc') ? ' desc' : ''}`).join(', ');
     else if (key === 'limit') query.limit = ' limit ' + Number(value);
     else if (key === 'and' || key === 'or') query.where.push('(' + value.slice(1, -1).split(',').map((part) => condition(part.split('.')[0], part.slice(part.indexOf('.') + 1), query.values)).join(` ${key} `) + ')');
-    else if (key === 'screenings' && value === 'is.null') query.where.push('not exists (select 1 from screenings s where s.candidate_id = t.id)');
     else if (!['offset', 'on_conflict', 'columns'].includes(key)) query.where.push(condition(key, value, query.values));
   }
   query.filter = query.where.length ? ' where ' + query.where.join(' and ') : '';
