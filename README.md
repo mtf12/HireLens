@@ -47,7 +47,7 @@ flowchart LR
 | 1 | `parse-cv` | Checks the PDF and extracts the form fields |
 | 2 | `submit-application` | Validates and saves an application (private mode) |
 | 3 | `jobs` | Lists and adds positions |
-| 4 | `screen-candidates` | Scores up to 10 waiting applicants, one at a time |
+| 4 | `screen-candidates` | Scores up to 10 applicants without an up-to-date result, one at a time |
 | 5 | `list-candidates` | Returns applicants and short-lived CV links |
 | 6 | `error-handler` | Logs failures and sends limited alerts |
 | 7 | `accuracy-check` | Runs the evaluation every month |
@@ -91,7 +91,11 @@ SQL
 Preferred: Docker
 ```
 
+An AI answer that contradicts itself, such as more requirements met than there are, is refused before any score is calculated. The applicant then stays without a new result.
+
 The label is a suggestion for sorting applicants. Moving someone to another stage is always a person's action.
+
+**When a position changes:** each result is saved with the title and requirements it was based on. If HR edits either one, the result is marked "outdated" and stops suggesting a stage. The next **Screen with AI** includes those applicants. Nothing is screened again by itself, the stage HR chose stays, and a replaced result is kept in `screening_history`.
 
 ## Evaluation
 
@@ -105,6 +109,8 @@ Workflow 7 scores fictional CVs with the same `0-score-cv` workflow HR uses and 
 | Generated | 12 | CVs written by another model for profiles chosen by code, new every month |
 
 The report keeps three numbers apart: how many cases were attempted, how many got a score, and how many scored cases got the expected decision. A case that fails to score is listed, never dropped.
+
+Fixed and generated cases are reported separately, because nobody has checked that a generated CV fits its plan. Code sets aside the ones that clearly break it, for example by naming a skill they had to leave out, and the report lists each with its reason. Passing these checks is not proof that a CV fits.
 
 All cases are synthetic and small in number. They show whether the scoring follows its own rules, not how well it would judge real applicants.
 
@@ -142,8 +148,10 @@ A second set runs the real workflows in a private n8n with a real Postgres, from
 ## Known limitations
 
 - PDF only, with no OCR. Scanned CVs are refused.
+- The AI reads the first 15,000 characters of a CV. A longer one is still scored, and both the applicant and HR are told that only part of it was read.
 - The model can misread a CV, and the same CV can get a slightly different score on another run.
 - Screening is limited to 10 applicants per run by the free AI quota.
+- When one applicant fails to score, the HR page says so only after waiting 8 minutes, and as "not confirmed". The reason is in the n8n error log.
 - The backend is one self-hosted n8n behind a tunnel, with no failover. The n8n sign-in page is reachable from the internet and relies on its own password.
 - Request limits rely on the address the proxy reports and don't stop a distributed attack.
 - There is no automatic deletion of old applications in private mode.
@@ -154,7 +162,7 @@ A second set runs the real workflows in a private n8n with a real Postgres, from
 ```
 frontend/    pages, styles, scripts and their tests
 workflows/   the ten n8n workflows
-database/    schema, migrations and evaluation cases
+database/    schema, migrations, rollback and evaluation cases
 tests/       tests for the workflows and evaluation
 docs/        setup, testing, API, operations, screenshots
 ```

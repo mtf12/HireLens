@@ -9,7 +9,8 @@ Run these in the Supabase SQL editor, in this order. All of them except `schema.
 1. `database/schema.sql`: the main tables and the private `cvs` bucket
 2. `database/migrations/2026-12-15-hr-pipeline.sql`: position details, applicant stages, public read of open positions
 3. `database/migrations/2026-12-29-demo-safety.sql`: demo-only applicants, request limits, the screening lock, bucket limits
-4. `database/eval_cases.sql`: the fixed evaluation cases (only needed for workflow 7)
+4. `database/migrations/2026-12-30-screening-state.sql`: outdated results, screening runs, the history of replaced results
+5. `database/eval_cases.sql`: the fixed evaluation cases (only needed for workflow 7)
 
 ## 2. n8n settings
 
@@ -93,8 +94,14 @@ Positions are read-only in demo mode, so add them in private mode or in Supabase
 Do it in this order, because the new HR page needs the new `/hr-jobs` endpoint:
 
 1. Back up the n8n database and export the current workflows.
-2. Run the new migration and `eval_cases.sql`.
+2. Run the new migrations and `eval_cases.sql`.
 3. Mark the fictional applicants, if the installation is a demo.
 4. Add the settings to n8n's environment and restart it.
 5. Import the workflows, check their credentials, and publish them.
 6. Deploy the pages.
+
+Keep the time between steps 2 and 5 short: a result saved by the old workflows after the migration has no position text and shows as outdated.
+
+`2026-12-30-screening-state.sql` can't know whether a position was edited before it ran. It takes the results already there as up to date, so screen those applicants again if you know of such an edit.
+
+**To go back to the version before that migration**, reverse the order: deploy the older pages, import and publish the older workflows, then run `database/rollback/2026-12-30-screening-state.sql`. Applicants, current results and stages stay. The history of replaced results is deleted, so copy it first if you need it; the file shows how.

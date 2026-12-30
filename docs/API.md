@@ -5,15 +5,26 @@ The webhooks the pages call. The base address is `API_BASE` in `frontend/config.
 | Method | Path | Who | Sends | Gets back |
 | --- | --- | --- | --- | --- |
 | GET | `/jobs` | Anyone | | Open positions. The pages hide those past their deadline, and applying to them is refused |
-| POST | `/parse-cv` | Anyone | Form data with a PDF in `cv` | `is_cv` and the extracted fields |
+| POST | `/parse-cv` | Anyone | Form data with a PDF in `cv` | `is_cv`, the extracted fields, and `cv_truncated` |
 | POST | `/submit-application` | Anyone | Form data: `cv`, `job_id`, `full_name`, `email`, `phone` and optional fields | `{"ok": true}`, plus `"demo": true` when nothing was saved |
 | GET | `/hr-jobs` | HR | | All positions |
 | POST | `/jobs` | HR | JSON `{title, requirements}` | The new position |
 | POST | `/job-update` | HR | JSON `{job_id, …}` with the fields to change | `{"ok": true, "job": …}` |
 | GET | `/candidates?job_id=…` | HR | | Applicants with their result |
-| POST | `/screen` | HR | JSON `{job_id}` | `{"started": true, "total": 5}`; results arrive in `/candidates` one by one |
+| POST | `/screen` | HR | JSON `{job_id}`, plus `candidate_id` to screen one applicant again | `{"started": true, "total": 5, "run": "…"}`; results arrive in `/candidates` one by one |
 | POST | `/candidate-stage` | HR | JSON `{candidate_id, …}` with the fields to change | `{"ok": true, "candidate": …}` |
 | GET | `/cv-link?path=…` | HR | | `{url}`, valid for 200 seconds |
+
+Each applicant in `/candidates` has a `screenings` list with one result, or none:
+
+| Field | Meaning |
+| --- | --- |
+| `status`, `score`, `reason` | The AI result |
+| `run_id` | The screening that saved it. It equals `run` from `/screen`, so a run is complete when `total` applicants have its id |
+| `outdated` | `true` when the position's title or requirements changed after this result |
+| `cv_truncated` | `true` when the CV has text after its first 15,000 characters, which the AI did not read |
+
+`started` means only that the screening began. An applicant who fails to score keeps the earlier result, if any, with its old `run_id`.
 
 HR requests need the header `x-hr-key: username:password`.
 

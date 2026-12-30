@@ -12,9 +12,10 @@ Needs Node 22 and no packages. GitHub Actions runs these on every push.
 
 ```bash
 node --test tests/integration/backend.js
+node --test tests/integration/migration.js
 ```
 
-Needs n8n installed globally through npm (tested on 2.35.7) and the Postgres programs `initdb` and `pg_ctl`. If Postgres is not on your `PATH`, set `PG_BIN` to its `bin` folder. The run takes about two minutes and is not part of GitHub Actions.
+Needs n8n installed globally through npm (tested on 2.35.7) and the Postgres programs `initdb` and `pg_ctl`. If Postgres is not on your `PATH`, set `PG_BIN` to its `bin` folder. Run them one after the other, because they share a port. The first takes about two minutes, the second a few seconds, and neither is part of GitHub Actions.
 
 For each mode, demo and private, the test:
 
@@ -24,6 +25,8 @@ For each mode, demo and private, the test:
 4. stops everything and deletes the folder
 
 It never touches your own n8n or Supabase.
+
+`migration.js` needs no n8n run. It applies `2026-12-30-screening-state.sql` twice to a database with older results, checks that they did not change, then runs the rollback and checks that the tables are as before.
 
 ### What is not real in these tests
 

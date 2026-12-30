@@ -14,7 +14,10 @@
 | Saving fails after the upload | Removes the uploaded file and logs the error | A message to try again |
 | Scoring fails for one applicant | Retries, skips that applicant, and logs how many were not scored | The applicant stays "Not screened" for the next run |
 | Two screenings at once | The second is refused. The running one renews its 15-minute lock before every applicant, and only that run can release it. If a run crashes, the lock ends by itself; if a slow run lost its lock, it stops before the next applicant | "Another screening is running" |
-| An incomplete AI answer | Counts as a failure, never as a score | The applicant stays "Not screened" |
+| An incomplete, impossible or malformed AI answer | Counts as a failure, never as a score. The checks: whole counts that fit together, one `met`, `partial` or `missing` for each `Must have:` line, and a real reason | The applicant stays "Not screened", or keeps the earlier result |
+| No new result within 8 minutes, or the connection drops | The run continues on the server if it can | "Not confirmed" or "connection lost", never a success |
+| A position's title or requirements change after screening | The results stay, marked as outdated. No screening starts by itself | "(outdated)" next to the result; the next "Screen with AI" includes the applicant |
+| A CV longer than 15,000 characters | Scores the first 15,000 and marks the result | A note for the applicant, and for HR |
 | An applicant email fails | The stage stays saved and the error is logged | The new stage |
 | Any workflow fails | `6-error-handler` saves the error and emails an alert, at most one per workflow per hour | |
 
@@ -37,7 +40,7 @@ Backups of the n8n folder can also contain files that had not been removed yet.
 
 ## Accuracy check
 
-Workflow 7 runs on the first day of every month. To run it after a scoring change, open it in n8n and press **Execute workflow**. It emails a report and saves every case in `eval_runs`, including `attempted` and `not_scored`. A full run uses most of a free day's Groq quota.
+Workflow 7 runs on the first day of every month. To run it after a scoring change, open it in n8n and press **Execute workflow**. It emails a report and saves every case in `eval_runs`, including `attempted`, `not_scored` and `generated_issues` (new generated CVs that were not usable, with the reason and the text). New generated CVs replace last month's; when none is usable, last month's are used again. A full run uses most of a free day's Groq quota.
 
 ## Keeping Supabase active
 
