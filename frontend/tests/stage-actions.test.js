@@ -1,3 +1,5 @@
+// Tests for moving applicants and planning interviews.
+
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -12,27 +14,89 @@ function load(files, globals) {
   return context;
 }
 
-test('bulk moves skip interviews and redraw once, keeping failed applicants selected', async () => {
-  const people = [{ id: '1' }, { id: '2' }, { id: '3' }];
-  const selected = new Set(people.map((p) => p.id));
+// A position with three selected applicants. save(id, page) answers each request; refused ids are not saved.
+function openBulk(save = () => ({ ok: true })) {
+  const people = [{ id: '1', full_name: 'One' }, { id: '2', full_name: 'Two' }, { id: '3', full_name: 'Three' }];
+  const seen = { draws: 0, saved: [], toasts: [], closed: 0 };
   const page = load(['hr/candidates', 'hr/bulk'], {
-    hr: { selected, key: 'demo' },
-    selectedCandidates: () => people,
-    findCandidate: (id) => people.find((p) => p.id === id),
-    askReason: async () => '', plural() {}, t() {},
-    toast: () => ({ close() {}, update() {} }),
+    hr: { key: 'demo', job: { id: 'job' }, selected: new Set(['1', '2', '3']), candidates: people },
+    selectedCandidates: () => people.filter((p) => page.hr.selected.has(p.id)),
+    findCandidate: (id) => page.hr.candidates.find((p) => p.id === id),
+    askReason: async () => '', plural() {}, stageLabel: (stage) => stage,
+    t: (key, values) => [key, values],
+    toast: (message, kind = 'success') => {
+      if (kind !== 'info') seen.toasts.push([kind, message]);
+      return { update() {}, close() { seen.closed += 1; } };
+    },
     expiredIf403: () => false,
-    hrPost: async (_, body) => ({ ok: body.candidate_id !== '2' }),
+    hrPost: async (_, body) => {
+      const answer = await save(body.candidate_id, page);
+      if (answer.ok) seen.saved.push(body.candidate_id);
+      return answer;
+    },
   });
-  let draws = 0;
-  page.renderCandidatesUi = () => { draws++; };
+  page.renderCandidatesUi = () => { page.hr.job.id; seen.draws += 1; };
+  return { page, people, seen };
+}
+
+test('bulk moves skip interviews and redraw once, keeping failed applicants selected', async () => {
+  const { page, people, seen } = openBulk((id) => ({ ok: id !== '2' }));
   await page.bulkMove('interview');
-  assert.equal(draws, 0);
-  assert.equal(selected.size, 3);
+  assert.equal(seen.draws, 0);
+  assert.equal(page.hr.selected.size, 3);
   await page.bulkMove('shortlisted');
-  assert.equal(draws, 1);
-  assert.deepEqual([...selected], ['2']);
+  assert.equal(seen.draws, 1);
+  assert.deepEqual([...page.hr.selected], ['2']);
   assert.deepEqual(people.map((p) => p.stage), ['shortlisted', undefined, 'shortlisted']);
+});
+
+test('closing the position during a bulk move still saves everyone and reports the failures', async () => {
+  const { page, seen } = openBulk((id, { hr }) => {
+    if (id === '1') { hr.job = null; hr.candidates = []; }
+    return { ok: id !== '2' };
+  });
+  await page.bulkMove('rejected');
+  assert.deepEqual(seen.saved, ['1', '3']);
+  assert.deepEqual([seen.draws, seen.closed], [0, 1]);
+  const [[kind, [key, values]]] = seen.toasts;
+  assert.deepEqual([kind, key, values.n, values.total, values.names], ['error', 'bulk.failed', 1, 3, 'Two']);
+});
+
+test('switching position during a bulk move leaves the other position and its selection alone', async () => {
+  const { page, seen } = openBulk((id, { hr }) => {
+    // The other position reuses an id on purpose: only the position may decide what is touched.
+    if (id === '1') Object.assign(hr, { job: { id: 'other' }, candidates: [], selected: new Set(['3', '9']) });
+    return { ok: true };
+  });
+  await page.bulkMove('rejected');
+  assert.deepEqual(seen.saved, ['1', '2', '3']);
+  assert.deepEqual([...page.hr.selected], ['3', '9']);
+  assert.deepEqual([seen.draws, seen.closed, seen.toasts[0][1][0]], [0, 1, 'bulk.done']);
+});
+
+test('a changed status of the same position still redraws once', async () => {
+  const { page, seen } = openBulk((id, { hr }) => { hr.job = { id: 'job', status: 'closed' }; return { ok: true }; });
+  await page.bulkMove('rejected');
+  assert.deepEqual([seen.draws, page.hr.selected.size], [1, 0]);
+});
+
+test('the progress message is closed when signing out or when saving breaks', async () => {
+  const signedOut = openBulk((id, { hr }) => { hr.key = ''; hr.job = null; return { ok: false }; });
+  await signedOut.page.bulkMove('rejected');
+  assert.deepEqual([signedOut.seen.closed, signedOut.seen.draws, signedOut.seen.toasts], [1, 0, []]);
+  const broken = openBulk(() => { throw new Error('broken'); });
+  await assert.rejects(broken.page.bulkMove('rejected'), /broken/);
+  assert.equal(broken.seen.closed, 1);
+});
+
+test('the bulk list offers every stage except interview', () => {
+  const list = { replaceChildren(...options) { this.options = options; } };
+  const page = load(['lib/stages', 'hr/bulk'], {
+    $: (id) => (id === 'bulk-stage' ? list : {}),
+    el: (_, attributes) => attributes, t: (key) => key, stageLabel: (stage) => stage,
+  });
+  page.fillBulkStages();
+  assert.deepEqual(list.options.map(({ value }) => value), ['', 'new', 'screened', 'shortlisted', 'offer', 'hired', 'rejected']);
 });
 
 test('only editing an existing interview preloads meeting details', async () => {

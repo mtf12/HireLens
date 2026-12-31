@@ -1,23 +1,28 @@
 // Bulk actions: move or reject the selected applicants, one request at a time with a progress toast.
 
-// Move every selected applicant to a stage, asking the reason once.
+// Move every selected applicant to a stage, asking the reason once. HR may close or switch the position meanwhile: everyone is still saved, but only the same position is redrawn.
 async function bulkMove(stage) {
   if (stage === 'interview') return;
   const list = selectedCandidates();
   if (!list.length) return;
+  const jobId = hr.job.id;
+  const sameJobOpen = () => Boolean(hr.job) && hr.job.id === jobId;
   const reason = await askReason(stage, plural('bulk.selected', list.length));
   if (reason === null) return;
   const progress = toast(t('bulk.progress', { done: 0, total: list.length }), 'info', { duration: 0 });
   const failed = [];
-  for (const [index, candidate] of list.entries()) {
-    const ok = await saveCandidateFields(candidate, { stage, stage_reason: reason }, { redraw: false });
-    if (!hr.key) return progress.close();
-    if (ok) hr.selected.delete(String(candidate.id));
-    else failed.push(candidate.full_name || String(candidate.id));
-    progress.update(t('bulk.progress', { done: index + 1, total: list.length }));
+  try {
+    for (const [index, candidate] of list.entries()) {
+      const ok = await saveCandidateFields(candidate, { stage, stage_reason: reason }, { redraw: false });
+      if (!hr.key) return;
+      if (!ok) failed.push(candidate.full_name || String(candidate.id));
+      else if (sameJobOpen()) hr.selected.delete(String(candidate.id));
+      progress.update(t('bulk.progress', { done: index + 1, total: list.length }));
+    }
+  } finally {
+    progress.close();
   }
-  progress.close();
-  renderCandidatesUi();
+  if (sameJobOpen()) renderCandidatesUi();
   reportBulkResult(list.length, failed, stage);
 }
 
