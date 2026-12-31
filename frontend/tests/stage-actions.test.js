@@ -193,3 +193,11 @@ test('the CSV keeps active and previous interviews in separate columns, with the
   assert.deepEqual(row(more), { 'csv.interviewAt': PAST.interview_at, 'csv.previousInterviewAt': '', ...rest });
   assert.deepEqual(row({ ...more, stage: 'hired' }), { 'csv.interviewAt': '', 'csv.previousInterviewAt': PAST.interview_at, ...rest });
 });
+
+test('the dashboard average leaves out outdated scores', () => {
+  const page = load(['lib/stages', 'hr/dashboard'], {});
+  const scored = (score, outdated) => ({ screenings: [{ status: 'Accepted', score, outdated }] });
+  const { average, scored: counted, total } = page.dashboardNumbers([scored(80), scored(60), scored(10, true)]);
+  assert.deepEqual([average, counted, total], [70, 2, 3]);
+  assert.equal(page.dashboardNumbers([scored(10, true)]).average, null);
+});

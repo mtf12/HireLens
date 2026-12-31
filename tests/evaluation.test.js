@@ -55,6 +55,18 @@ test('the report keeps fixed and generated cases apart, and counts bias pairs th
   assert.match(text, /not how well it would judge real applicants/);
 });
 
+test('the report lists fixed cases that moved by 10 points or more, or changed decision', async () => {
+  const row = (id, score, more) => ({ json: { id, job_title: 'Tester', case_group: 'fixed', pair_id: '', generated: false, expected: 'Accepted', status: 'Accepted', score, reason: 'r', ...more } });
+  const now = [row('same', 80), row('up9', 89), row('down9', 71), row('up10', 90), row('down10', 70), row('decision', 79, { status: 'Rejected' }), row('fresh', 10), row('gen-1', 10, { generated: true })];
+  const before = now.filter(({ json }) => json.id !== 'fresh').map(({ json }) => ({ id: json.id, status: 'Accepted', score: 80 }));
+  const [{ json }] = await runCode(7, 'Summarize', {
+    input: now,
+    others: { 'Get Cases': now, Collect: [{ json: { rows: [], issues: [] } }], 'Get Last Run': [{ json: { details: before } }] },
+  });
+  const listed = [...json.html.matchAll(/<tr><td[^>]*>([\w-]+)<\/td><td[^>]*>80 Accepted<\/td>/g)].map(([, id]) => id);
+  assert.deepEqual(listed, ['up10', 'down10', 'decision']);
+});
+
 const PLAN = { id: 'gen-1', job_title: 'Tester', expected: 'Accepted', is_injection: false, enough_years: true, left_out: '', requirements: 'Minimum 3 years of experience\nMust have: PyTorch\nFluent Arabic\nBased in the UAE' };
 const CV = `Test Person\nSummary\n${'Tests software for a bank. '.repeat(12)}\nExperience\nTester, Jan 2022 – Present\nEducation\nSep 2010 – Jun 2014\nLanguages\nArabic – Basic`;
 
