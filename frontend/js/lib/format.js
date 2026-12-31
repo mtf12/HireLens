@@ -2,11 +2,12 @@
 
 const SCORECARD_KEYS = ['communication', 'technical', 'culture_fit'];
 
-// A date as "Dec 1, 2026" in the page language, or '' when it is not a date.
+// A date as "Dec 1, 2026" in the page language, or '' when it is not a date. A calendar day such as a deadline has no time zone, so it is the same day for everyone.
 function formatDate(value, locale) {
   const date = new Date(value || '');
   if (!value || isNaN(date)) return '';
-  return date.toLocaleDateString(locale || 'en', { day: 'numeric', month: 'short', year: 'numeric' });
+  const timeZone = /^\d{4}-\d{2}-\d{2}$/.test(value) ? 'UTC' : undefined;
+  return date.toLocaleDateString(locale || 'en', { day: 'numeric', month: 'short', year: 'numeric', timeZone });
 }
 
 // A date and time as "Dec 1, 2026, 3:30 PM" in the page language, or '' when it is not a date.
