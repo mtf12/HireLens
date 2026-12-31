@@ -128,7 +128,8 @@ async function loadCvPreview(c, host) {
   const url = await cvLink(c.cv_path);
   if (!host.isConnected) return;
   if (!url) return host.replaceChildren(el('p', { class: 'sub', text: t('drawer.cvError') }));
-  host.replaceChildren(el('iframe', { src: url, title: t('drawer.cvFrame', { name: c.full_name || '' }), loading: 'lazy', referrerpolicy: 'no-referrer' }));
+  // Hide Chrome's page thumbnails, which take over half of this narrow frame, and fit the page to the width.
+  host.replaceChildren(el('iframe', { src: `${url}#navpanes=0&view=FitH`, title: t('drawer.cvFrame', { name: c.full_name || '' }), loading: 'lazy', referrerpolicy: 'no-referrer' }));
 }
 
 // The planned interview with its link and a button to schedule or change it. After the interview stage it is shown only as history.
