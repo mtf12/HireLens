@@ -1,5 +1,7 @@
 # HireLens
 
+**Live demo** · [Careers page](https://cv-screener-frontend-eight.vercel.app) · [HR console](https://cv-screener-frontend-eight.vercel.app/hr.html)
+
 [![Tests](https://github.com/mtf12/HireLens/actions/workflows/tests.yml/badge.svg)](https://github.com/mtf12/HireLens/actions/workflows/tests.yml)
 
 HireLens is an AI-assisted recruitment system. Applicants upload a CV and the application form fills itself in. HR screens applicants against a position's requirements and sees a score out of 100 with a short reason.
@@ -12,7 +14,7 @@ This is a portfolio project with fictional data, not a commercial product.
 | --- | --- |
 | Careers page | https://cv-screener-frontend-eight.vercel.app |
 | HR console | https://cv-screener-frontend-eight.vercel.app/hr.html |
-| Public demo login | username `hr_admin`, password `M123456` |
+| Public demo login | Enter the example username and password shown in the [HR sign-in fields](https://cv-screener-frontend-eight.vercel.app/hr.html). |
 
 | Careers page | HR console |
 | --- | --- |
