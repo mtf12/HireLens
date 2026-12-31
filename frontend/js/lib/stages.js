@@ -51,6 +51,11 @@ function effectiveStage(candidate) {
   return normalizeStage(candidate && candidate.stage) || aiStage(candidate);
 }
 
+// True while HR has the applicant in the interview stage; after that a saved appointment is only history.
+function inInterviewStage(candidate) {
+  return normalizeStage(candidate && candidate.stage) === 'interview';
+}
+
 // How many candidates are in each stage, plus "all".
 function countStages(candidates) {
   const counts = { all: 0 };
@@ -63,5 +68,5 @@ function countStages(candidates) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { STAGE_KEYS, aiResult, aiScore, currentScore, isOutdated, aiStage, normalizeStage, effectiveStage, countStages };
+  module.exports = { STAGE_KEYS, aiResult, aiScore, currentScore, isOutdated, aiStage, normalizeStage, effectiveStage, inInterviewStage, countStages };
 }

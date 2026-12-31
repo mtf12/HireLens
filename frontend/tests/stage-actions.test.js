@@ -1,4 +1,4 @@
-// Tests for moving applicants and planning interviews.
+// Tests for moving applicants and planning interviews: bulk moves, the interview dialog, and what the drawer and the CSV show.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -99,18 +99,97 @@ test('the bulk list offers every stage except interview', () => {
   assert.deepEqual(list.options.map(({ value }) => value), ['', 'new', 'screened', 'shortlisted', 'offer', 'hired', 'rejected']);
 });
 
-test('only editing an existing interview preloads meeting details', async () => {
+// The interview dialog with its form fields; notices holds the refusals shown in it.
+function openInterview() {
   const fields = {};
-  const page = load(['lib/format', 'hr/interview'], {
-    $: (id) => fields[id] ??= { focus() {}, showModal() {} },
-    clearNotice() {},
+  const seen = { notices: [], posts: [] };
+  const page = load(['lib/format', 'lib/stages', 'hr/interview'], {
+    $: (id) => fields[id] ??= { value: '', focus() {}, showModal() {}, close() {}, reportValidity: () => true },
+    clearNotice() {}, toast() {}, t: (key) => key, hr: { key: 'demo' },
+    setNotice: (_, kind, text) => seen.notices.push(text),
+    saveCandidateFields: async (_, sent) => { seen.posts.push({ ...sent }); return true; },
   });
-  const old = { interview_at: '2020-01-01T10:00:00Z', meeting_link: 'https://example.org/old' };
+  const save = () => page.submitInterview({ preventDefault() {} });
+  return { page, fields, seen, save };
+}
+
+const PAST = { stage: 'interview', interview_at: '2020-01-15T10:00:37.5+04:00', interview_type: 'technical', interviewer: 'Mona', meeting_link: 'https://example.org/old' };
+
+test('only editing an existing interview preloads meeting details', async () => {
+  const { page, fields } = openInterview();
   for (const stage of ['interview', 'shortlisted']) {
-    const result = page.askInterview({ ...old, stage });
-    assert.equal(fields['iv-link'].value, stage === 'interview' ? old.meeting_link : '');
+    const result = page.askInterview({ ...PAST, stage });
+    assert.equal(fields['iv-link'].value, stage === 'interview' ? PAST.meeting_link : '');
     assert.equal(Boolean(fields['iv-at'].value), stage === 'interview');
     page.finishInterview(null);
     assert.equal(await result, null);
   }
+});
+
+test('a new interview or a new time must be in the future', async () => {
+  const { page, fields, seen, save } = openInterview();
+  for (const candidate of [{ stage: 'shortlisted' }, PAST]) {
+    const result = page.askInterview(candidate);
+    fields['iv-at'].value = '2021-05-05T10:00';
+    save();
+    assert.deepEqual(seen.notices.splice(0), ['interview.future']);
+    fields['iv-at'].value = '2099-05-05T10:00';
+    save();
+    assert.equal((await result).interview_at, new Date('2099-05-05T10:00').toISOString());
+  }
+});
+
+test('correcting a past interview keeps its saved time and does not send a stage', async () => {
+  const { page, fields, seen, save } = openInterview();
+  const done = page.editInterview(PAST);
+  fields['iv-interviewer'].value = 'Omar';
+  save();
+  assert.deepEqual(seen.notices, []);
+  await done;
+  assert.deepEqual(seen.posts, [{ interview_type: 'technical', interviewer: 'Omar', meeting_link: PAST.meeting_link }]);
+});
+
+test('scheduling from the drawer moves an applicant of another stage to interview', async () => {
+  const { page, fields, seen, save } = openInterview();
+  const done = page.editInterview({ ...PAST, stage: 'rejected' });
+  fields['iv-at'].value = '2099-05-05T10:00';
+  save();
+  await done;
+  assert.equal(seen.posts[0].stage, 'interview');
+  assert.equal(seen.posts[0].meeting_link, null);
+});
+
+// The texts and links the drawer shows for the interview of this applicant.
+function drawnInterview(candidate) {
+  const nodes = [];
+  const page = load(['lib/format', 'lib/stages', 'hr/interview', 'hr/drawer'], {
+    el: (tag, attributes) => { nodes.push({ tag, ...attributes }); return tag; },
+    t: (key, values) => (values ? key + ' ' + Object.values(values).join() : key),
+    locale: () => 'en',
+  });
+  page.interviewSection(candidate);
+  return { button: nodes.find(({ tag }) => tag === 'button').text, text: nodes.find(({ tag }) => tag === 'p').text, link: nodes.find(({ tag }) => tag === 'a') };
+}
+
+test('after the interview stage the old appointment is shown as history, without its link or a Change button', () => {
+  const active = drawnInterview(PAST);
+  assert.deepEqual([active.button, active.link.href], ['interview.edit', PAST.meeting_link]);
+  assert.doesNotMatch(active.text, /previous/);
+  for (const stage of ['shortlisted', 'offer', 'hired', 'rejected', null]) {
+    const old = drawnInterview({ ...PAST, stage });
+    assert.equal(old.button, 'interview.schedule');
+    assert.equal(old.link, undefined);
+    assert.match(old.text, /^interview\.previous .*2020.*Mona/);
+  }
+  assert.equal(drawnInterview({ stage: 'new' }).text, 'interview.none');
+});
+
+test('the CSV keeps active and previous interviews in separate columns, with the scores and notes unchanged', () => {
+  const page = load(['lib/format', 'lib/stages', 'hr/export'], { t: (key) => key });
+  const row = (candidate) => Object.fromEntries(page.csvColumns()
+    .filter(({ label }) => /interview|stageReason/i.test(label)).map(({ label, value }) => [label, value(candidate)]));
+  const more = { ...PAST, interview_scores: { technical: 4 }, stage_reason: 'Good' };
+  const rest = { 'csv.interviewAverage': 4, 'csv.stageReason': 'Good' };
+  assert.deepEqual(row(more), { 'csv.interviewAt': PAST.interview_at, 'csv.previousInterviewAt': '', ...rest });
+  assert.deepEqual(row({ ...more, stage: 'hired' }), { 'csv.interviewAt': '', 'csv.previousInterviewAt': PAST.interview_at, ...rest });
 });

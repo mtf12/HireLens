@@ -131,14 +131,16 @@ async function loadCvPreview(c, host) {
   host.replaceChildren(el('iframe', { src: url, title: t('drawer.cvFrame', { name: c.full_name || '' }), loading: 'lazy', referrerpolicy: 'no-referrer' }));
 }
 
-// The planned interview, with a button to schedule or change it.
+// The planned interview with its link and a button to schedule or change it. After the interview stage it is shown only as history.
 function interviewSection(c) {
+  const active = inInterviewStage(c);
   const lines = interviewLines(c);
-  const button = el('button', { type: 'button', class: 'ghost small', text: t(lines.length ? 'interview.edit' : 'interview.schedule'), onclick: () => editInterview(c) });
+  const details = lines.join(' · ');
+  const button = el('button', { type: 'button', class: 'ghost small', text: t(active && lines.length ? 'interview.edit' : 'interview.schedule'), onclick: () => editInterview(c) });
   return el('section', { class: 'drawer-section' },
     el('div', { class: 'section-head' }, el('h3', { text: t('interview.title') }), button),
-    lines.length ? el('p', { text: lines.join(' · ') }) : el('p', { class: 'sub', text: t('interview.none') }),
-    c.meeting_link && /^https?:\/\//i.test(c.meeting_link)
+    lines.length ? el('p', { text: active ? details : t('interview.previous', { details }) }) : el('p', { class: 'sub', text: t('interview.none') }),
+    active && c.meeting_link && /^https?:\/\//i.test(c.meeting_link)
       ? el('a', { href: c.meeting_link, target: '_blank', rel: 'noopener noreferrer', text: t('interview.join') }) : '');
 }
 

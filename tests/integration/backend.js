@@ -134,6 +134,9 @@ for (const mode of ['demo', 'private']) {
         }
         assert.equal((await hrPost('/candidate-stage', { candidate_id: id, stage: 'interview', stage_reason: 'typed' })).status, 200);
         assert.deepEqual(await backend.sql('select stage, stage_reason from candidates where id = $1', [id]), [{ stage: 'interview', stage_reason: null }]);
+        assert.equal((await hrPost('/candidate-stage', { candidate_id: id, interview_at: '2020-01-01T10:00:00Z' })).data.error, 'invalid_request');
+        assert.equal((await hrPost('/candidate-stage', { candidate_id: id, interview_at: '2099-01-01T10:00:00Z', interviewer: 'typed' })).status, 200);
+        assert.equal((await backend.sql('select interviewer from candidates where id = $1', [id]))[0].interviewer, null);
         await new Promise((resolve) => setTimeout(resolve, 2000));
         assert.ok(!backend.supabase.emails.some(({ to }) => to === 'fictional@example.com'));
       });
@@ -168,6 +171,25 @@ for (const mode of ['demo', 'private']) {
         assert.equal(saved.data.candidate.meeting_link, null);
         assert.ok(await until(() => sent().length, 20));
         assert.equal(sent().length, 1);
+      });
+
+      test('a past interview can be corrected without a new invitation, but not moved to another past time', async () => {
+        const { id } = await addApplicant(job, 'interviewed', false);
+        await backend.sql("update candidates set stage = 'interview', interview_at = '2020-01-01 10:00:00.123456+00', interview_type = 'hr', meeting_link = 'https://example.com/room', interview_notes = 'Good', stage_changed_at = '2019-12-30' where id = $1", [id]);
+        const change = (fields) => hrPost('/candidate-stage', { candidate_id: id, ...fields });
+        const saved = async () => (await backend.sql('select * from candidates where id = $1', [id]))[0];
+        const before = await saved();
+        assert.equal((await change({ interviewer: 'Mona' })).status, 200);
+        assert.deepEqual(await saved(), { ...before, interviewer: 'Mona' });
+        assert.equal((await change({ interview_at: '2020-01-01T14:00:00.123+04:00', interviewer: 'Omar' })).status, 200);
+        for (const fields of [{ interview_at: '2020-01-02T10:00:00Z' }, { stage: 'interview', interview_at: '2020-01-02T10:00:00Z' }, { interview_at: 'soon' }]) {
+          const answer = await change({ ...fields, interviewer: 'Refused' });
+          assert.deepEqual([answer.status, answer.data.error], [400, 'invalid_request']);
+        }
+        const after = await saved();
+        assert.deepEqual([after.interviewer, after.meeting_link, after.interview_notes, after.interview_at.getTime()], ['Omar', before.meeting_link, 'Good', before.interview_at.getTime()]);
+        await new Promise((resolve) => setTimeout(resolve, 2000));
+        assert.ok(!backend.supabase.emails.some(({ to }) => to === 'interviewed@example.com'));
       });
 
       test('HR adds and edits a position, and a new stage emails the applicant once', async () => {

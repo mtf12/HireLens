@@ -27,7 +27,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Checks the /candidate-stage request and builds the applicant changes to save in Supabase.\n\nconst ALLOWED_FIELDS = ['stage', 'stage_reason', 'hr_notes', 'interview_at', 'interview_type', 'interviewer', 'meeting_link', 'interview_scores', 'interview_notes'];\nconst STAGES = ['new', 'screened', 'shortlisted', 'interview', 'offer', 'hired', 'rejected'];\nconst FREE_TEXT_FIELDS = ['stage_reason', 'hr_notes', 'interviewer', 'meeting_link', 'interview_notes'];\nconst MAX_TEXT_LENGTH = 5000;\nconst INTERVIEW_TYPES = ['hr', 'technical'];\nconst UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;\n\n// True when every score is a whole number from 1 to 5.\nfunction isScorecard(value) {\n  if (typeof value !== 'object' || Array.isArray(value)) return false;\n  return Object.values(value).every((score) => Number.isInteger(score) && score >= 1 && score <= 5);\n}\n\n// Says why one field is wrong, or '' when its value is fine (null always clears the field).\nfunction fieldError(name, value) {\n  if (value === null) return '';\n  if (name === 'stage') return STAGES.includes(value) ? '' : 'stage must be one of ' + STAGES.join(', ');\n  if (name === 'interview_type') return INTERVIEW_TYPES.includes(value) ? '' : 'interview_type must be hr or technical';\n  if (name === 'interview_at') return !Number.isNaN(Date.parse(value)) ? '' : 'interview_at must be a date and time';\n  if (name === 'meeting_link') return /^https:\\/\\//.test(String(value)) && value.length <= MAX_TEXT_LENGTH ? '' : 'meeting_link must start with https://';\n  if (name === 'interview_scores') return isScorecard(value) ? '' : 'interview_scores must hold scores from 1 to 5';\n  return typeof value === 'string' && value.length <= MAX_TEXT_LENGTH ? '' : name + ' must be text of at most ' + MAX_TEXT_LENGTH + ' characters';\n}\n\n// The fields of the request, without candidate_id.\nfunction requestFields(body) {\n  const { candidate_id, ...fields } = body;\n  return fields;\n}\n\n// Says why the whole request is wrong, or '' when it can be saved.\nfunction requestError(body) {\n  if (!UUID_PATTERN.test(String(body.candidate_id || ''))) return 'candidate_id is missing or not valid';\n  const names = Object.keys(requestFields(body));\n  if (!names.length) return 'nothing to update';\n  const unknown = names.find((name) => !ALLOWED_FIELDS.includes(name));\n  if (unknown) return 'field not allowed: ' + unknown;\n  return names.map((name) => fieldError(name, body[name])).find((error) => error) || '';\n}\n\n// The public demo never stores typed text, because every visitor sees the same applicants.\nfunction withoutFreeText(fields) {\n  return Object.fromEntries(Object.entries(fields).filter(([name]) => !FREE_TEXT_FIELDS.includes(name)));\n}\n\n// Builds what the next nodes need; a new stage also records when it changed.\nfunction buildUpdate(body, isPrivate) {\n  const error = requestError(body);\n  if (error) return { valid: false, code: 'invalid_request', error };\n  const changes = isPrivate ? requestFields(body) : withoutFreeText(requestFields(body));\n  if (!Object.keys(changes).length) return { valid: false, code: 'demo_read_only', error: 'typed text is not saved in the public demo' };\n  // A stage-only update must never reuse a previous invitation.\n  if (isPrivate && changes.stage === 'interview') {\n    if (!changes.interview_type || !changes.interview_at || !(Date.parse(changes.interview_at) > Date.now())) {\n      return { valid: false, code: 'invalid_request', error: 'A future interview time and type are required' };\n    }\n    changes.meeting_link ??= null;\n    changes.interviewer ??= null;\n  }\n  if ('stage' in changes) changes.stage_changed_at = new Date().toISOString();\n  return { valid: true, error: '', candidate_id: body.candidate_id, changes };\n}\n\nreturn [{ json: buildUpdate($input.first().json.body || {}, $env.HIRELENS_MODE === 'private') }];"
+        "jsCode": "// Checks the /candidate-stage request and builds the applicant changes to save in Supabase.\n\nconst ALLOWED_FIELDS = ['stage', 'stage_reason', 'hr_notes', 'interview_at', 'interview_type', 'interviewer', 'meeting_link', 'interview_scores', 'interview_notes'];\nconst STAGES = ['new', 'screened', 'shortlisted', 'interview', 'offer', 'hired', 'rejected'];\nconst FREE_TEXT_FIELDS = ['stage_reason', 'hr_notes', 'interviewer', 'meeting_link', 'interview_notes'];\nconst MAX_TEXT_LENGTH = 5000;\nconst INTERVIEW_TYPES = ['hr', 'technical'];\nconst UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;\n\n// True when every score is a whole number from 1 to 5.\nfunction isScorecard(value) {\n  if (typeof value !== 'object' || Array.isArray(value)) return false;\n  return Object.values(value).every((score) => Number.isInteger(score) && score >= 1 && score <= 5);\n}\n\n// True for a real date and time with its time zone, such as 2027-01-15T10:00:00Z, so it is the same moment everywhere.\nfunction isMoment(value) {\n  const [, day] = String(value).match(/^(\\d{4}-\\d{2}-\\d{2})T\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d+)?)?(?:Z|[+-]\\d{2}:\\d{2})$/) || [];\n  return Boolean(day) && !Number.isNaN(Date.parse(value)) && new Date(day).toISOString().startsWith(day);\n}\n\n// Says why one field is wrong, or '' when its value is fine (null always clears the field).\nfunction fieldError(name, value) {\n  if (value === null) return '';\n  if (name === 'stage') return STAGES.includes(value) ? '' : 'stage must be one of ' + STAGES.join(', ');\n  if (name === 'interview_type') return INTERVIEW_TYPES.includes(value) ? '' : 'interview_type must be hr or technical';\n  if (name === 'interview_at') return isMoment(value) ? '' : 'interview_at must be a date and time with a time zone';\n  if (name === 'meeting_link') return /^https:\\/\\//.test(String(value)) && value.length <= MAX_TEXT_LENGTH ? '' : 'meeting_link must start with https://';\n  if (name === 'interview_scores') return isScorecard(value) ? '' : 'interview_scores must hold scores from 1 to 5';\n  return typeof value === 'string' && value.length <= MAX_TEXT_LENGTH ? '' : name + ' must be text of at most ' + MAX_TEXT_LENGTH + ' characters';\n}\n\n// The fields of the request, without candidate_id.\nfunction requestFields(body) {\n  const { candidate_id, ...fields } = body;\n  return fields;\n}\n\n// Says why the whole request is wrong, or '' when it can be saved.\nfunction requestError(body) {\n  if (!UUID_PATTERN.test(String(body.candidate_id || ''))) return 'candidate_id is missing or not valid';\n  const names = Object.keys(requestFields(body));\n  if (!names.length) return 'nothing to update';\n  const unknown = names.find((name) => !ALLOWED_FIELDS.includes(name));\n  if (unknown) return 'field not allowed: ' + unknown;\n  return names.map((name) => fieldError(name, body[name])).find((error) => error) || '';\n}\n\n// The public demo never stores typed text, because every visitor sees the same applicants.\nfunction withoutFreeText(fields) {\n  return Object.fromEntries(Object.entries(fields).filter(([name]) => !FREE_TEXT_FIELDS.includes(name)));\n}\n\n// Builds what the next nodes need; a new stage also records when it changed.\nfunction buildUpdate(body, isPrivate) {\n  const error = requestError(body);\n  if (error) return { valid: false, code: 'invalid_request', error };\n  const changes = isPrivate ? requestFields(body) : withoutFreeText(requestFields(body));\n  if (!Object.keys(changes).length) return { valid: false, code: 'demo_read_only', error: 'typed text is not saved in the public demo' };\n  if ('stage' in changes) changes.stage_changed_at = new Date().toISOString();\n  return { valid: true, error: '', candidate_id: body.candidate_id, changes };\n}\n\nreturn [{ json: buildUpdate($input.first().json.body || {}, $env.HIRELENS_MODE === 'private') }];"
       },
       "id": "28b97092-99f9-441b-b6a6-7936ea86bd74",
       "name": "Build Stage Update",
@@ -90,7 +90,7 @@
             },
             {
               "name": "select",
-              "value": "id,stage,full_name,email,jobs(title)"
+              "value": "id,stage,interview_at,interview_type,full_name,email,jobs(title)"
             }
           ]
         },
@@ -148,6 +148,53 @@
     },
     {
       "parameters": {
+        "jsCode": "// Checks the interview details against the saved applicant, because only the saved time tells a correction from a new appointment.\n\n// The answer for a request that must not be saved.\nfunction refuse(error) {\n  return { valid: false, code: 'invalid_request', error };\n}\n\n// The update to save, or why it is refused. The time already saved may be in the past; a new one may not.\nfunction checkInterview(update, saved, isPrivate) {\n  const { changes } = update;\n  const isMove = changes.stage === 'interview' && saved.stage !== 'interview';\n  const isNewTime = Boolean(changes.interview_at) && (isMove || Date.parse(changes.interview_at) !== Date.parse(saved.interview_at));\n  if (isNewTime && Date.parse(changes.interview_at) <= Date.now()) return refuse('a new interview_at must be in the future');\n  if (!isPrivate || changes.stage !== 'interview') return update;\n\n  const interview = isMove ? changes : { ...saved, ...changes };\n  if (!interview.interview_at || !interview.interview_type) return refuse('an interview needs interview_at and interview_type');\n  // A new interview must never reuse the link or interviewer of a previous one.\n  return isMove ? { ...update, changes: { meeting_link: null, interviewer: null, ...changes } } : update;\n}\n\nreturn [{ json: checkInterview($('Build Stage Update').first().json, $input.first().json, $env.HIRELENS_MODE === 'private') }];"
+      },
+      "id": "7c0b8a52-3f4e-4d0e-9a57-2c1f6b9e8d31",
+      "name": "Check Interview",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        -208
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "e2a94c17-6d3f-4b85-a0c8-71f5b2d9e603",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b1d6e2f9-58c7-4a3b-8e64-90a7d35c1f42",
+      "name": "Interview Allowed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1344,
+        -208
+      ]
+    },
+    {
+      "parameters": {
         "method": "PATCH",
         "url": "={{ $env.HIRELENS_SUPABASE_URL }}/rest/v1/candidates?id=eq.{{ $('Build Stage Update').first().json.candidate_id }}&is_demo={{ $env.HIRELENS_MODE === 'private' ? 'not.is.null' : 'is.true' }}",
         "authentication": "predefinedCredentialType",
@@ -163,7 +210,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify($('Build Stage Update').first().json.changes) }}",
+        "jsonBody": "={{ JSON.stringify($json.changes) }}",
         "options": {}
       },
       "id": "259e8aa4-8693-4fb2-a670-7ab9d887ce9b",
@@ -171,7 +218,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        1120,
+        1568,
         -208
       ],
       "credentials": {
@@ -193,7 +240,7 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
       "position": [
-        1344,
+        1792,
         -304
       ]
     },
@@ -206,7 +253,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1568,
+        2016,
         -304
       ]
     },
@@ -225,7 +272,7 @@
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
       "position": [
-        1792,
+        2240,
         -304
       ],
       "webhookId": "9943d800-e425-4c3d-80f5-592318e6fabd",
@@ -249,7 +296,7 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
       "position": [
-        1344,
+        1792,
         -112
       ]
     },
@@ -283,7 +330,7 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
       "position": [
-        672,
+        1568,
         128
       ]
     }
@@ -345,7 +392,7 @@
       "main": [
         [
           {
-            "node": "Update Candidate",
+            "node": "Check Interview",
             "type": "main",
             "index": 0
           }
@@ -353,6 +400,35 @@
         [
           {
             "node": "Respond Not Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Interview": {
+      "main": [
+        [
+          {
+            "node": "Interview Allowed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Interview Allowed?": {
+      "main": [
+        [
+          {
+            "node": "Update Candidate",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Invalid",
             "type": "main",
             "index": 0
           }

@@ -425,6 +425,7 @@ const I18N_AR = {
   'interview.schedule': 'تحديد موعد',
   'interview.edit': 'تغيير',
   'interview.none': 'لا توجد مقابلة مخططة بعد.',
+  'interview.previous': 'مقابلة سابقة: {details}',
   'interview.with': 'مع {name}',
   'interview.join': 'فتح رابط الاجتماع',
 
@@ -502,6 +503,7 @@ const I18N_AR = {
   'csv.aiNotes': 'ملاحظات على نتيجة الذكاء الاصطناعي',
   'csv.stageReason': 'سبب المرحلة',
   'csv.interviewAt': 'موعد المقابلة',
+  'csv.previousInterviewAt': 'موعد المقابلة السابقة',
   'csv.interviewAverage': 'متوسط المقابلة',
   'csv.applications': 'عدد الطلبات',
   'csv.empty': 'لا يوجد متقدمون للتصدير.',

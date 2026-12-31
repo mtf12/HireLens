@@ -425,6 +425,7 @@ const I18N_EN = {
   'interview.schedule': 'Schedule',
   'interview.edit': 'Change',
   'interview.none': 'No interview planned yet.',
+  'interview.previous': 'Previous interview: {details}',
   'interview.with': 'with {name}',
   'interview.join': 'Open meeting link',
 
@@ -502,6 +503,7 @@ const I18N_EN = {
   'csv.aiNotes': 'AI result notes',
   'csv.stageReason': 'Stage reason',
   'csv.interviewAt': 'Interview at',
+  'csv.previousInterviewAt': 'Previous interview at',
   'csv.interviewAverage': 'Interview average',
   'csv.applications': 'Applications',
   'csv.empty': 'There are no applicants to export.',

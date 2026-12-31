@@ -36,9 +36,11 @@ test('only a real PDF of at most 5 MB is accepted', async () => {
   assert.equal((await checkApplication({}, Buffer.concat([PDF, Buffer.alloc(5 * 1024 * 1024)]))).error, 'file_too_large');
 });
 
-// The result of checking a stage request on a private or demo server.
-async function checkStage(fields, env = {}) {
-  const [item] = await runCode(9, 'Build Stage Update', { env, input: [{ json: { body: { candidate_id: ID, ...fields } } }] });
+// The result of checking a stage request on a private or demo server, for an applicant saved like this.
+async function checkStage(fields, env = {}, saved = { stage: 'new' }) {
+  const built = await runCode(9, 'Build Stage Update', { env, input: [{ json: { body: { candidate_id: ID, ...fields } } }] });
+  if (!built[0].json.valid) return built[0].json;
+  const [item] = await runCode(9, 'Check Interview', { env, input: [{ json: saved }], others: { 'Build Stage Update': built } });
   return item.json;
 }
 
@@ -96,4 +98,42 @@ test('private interview invitations need a new future appointment and explicit t
   assert.equal(valid, true);
   assert.equal(changes.meeting_link, null);
   assert.equal(changes.interviewer, null);
+});
+
+const SAVED = { stage: 'interview', interview_at: '2020-01-01T10:00:00+00:00', interview_type: 'hr' };
+const SERVERS = [{}, { HIRELENS_MODE: 'private' }];
+
+test('an interview time must be a real moment with its time zone', async () => {
+  for (const env of SERVERS) {
+    for (const interview_at of ['soon', '2099-01-01', '2099-01-01T10:00', '2099-02-30T10:00:00Z', '2099-01-01T25:00:00Z', 4102444800000, '']) {
+      assert.equal((await checkStage({ interview_at }, env)).code, 'invalid_request', String(interview_at));
+    }
+    assert.ok((await checkStage({ interview_at: '2099-01-01T10:00:00+04:00' }, env)).valid);
+  }
+});
+
+test('a new past time is refused with or without the stage; the saved one is accepted in any time zone', async () => {
+  for (const env of SERVERS) {
+    for (const more of [{}, { stage: 'interview' }]) {
+      const at = (interview_at, saved = SAVED) => checkStage({ ...more, interview_at, interview_type: 'hr' }, env, saved);
+      assert.equal((await at('2020-01-02T10:00:00Z')).code, 'invalid_request');
+      assert.equal((await at('2020-01-01T10:00:00Z', { stage: 'interview', interview_at: null })).code, 'invalid_request');
+      for (const same of ['2020-01-01T10:00:00.000Z', '2020-01-01T14:00:00+04:00']) assert.ok((await at(same)).valid, same);
+      assert.ok((await at('2099-01-01T10:00:00Z')).valid);
+    }
+    assert.equal((await checkStage({ stage: 'interview', ...SAVED }, env, { ...SAVED, stage: 'rejected' })).code, 'invalid_request');
+  }
+});
+
+test('correcting an existing interview changes only the fields that were sent', async () => {
+  const env = { HIRELENS_MODE: 'private' };
+  assert.deepEqual((await checkStage({ interviewer: 'Mona' }, env, SAVED)).changes, { interviewer: 'Mona' });
+  const { changes } = await checkStage({ stage: 'interview', interviewer: 'Mona' }, env, SAVED);
+  assert.deepEqual(Object.keys(changes).sort(), ['interviewer', 'stage', 'stage_changed_at']);
+  assert.equal((await checkStage({ stage: 'interview', interview_at: null }, env, SAVED)).valid, false);
+  assert.deepEqual((await checkStage({ interview_at: null }, env, SAVED)).changes, { interview_at: null });
+});
+
+test('the demo still moves an applicant to interview without details', async () => {
+  assert.deepEqual(Object.keys((await checkStage({ stage: 'interview' })).changes).sort(), ['stage', 'stage_changed_at']);
 });

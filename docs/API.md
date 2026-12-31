@@ -17,9 +17,15 @@ The webhooks the pages call. The base address is `API_BASE` in `frontend/config.
 
 Application deadlines use Dubai time (Asia/Dubai), including the entire closing day.
 
-In private mode, setting `stage` to `interview` requires a future `interview_at` and an explicit
-`interview_type` (`hr` or `technical`). Omitted meeting links and interviewer names are cleared.
-Schedule interviews individually. The public demo never sends invitations.
+Interviews in `/candidate-stage`:
+
+- `interview_at` is a date and time with its time zone, such as `2027-01-15T10:00:00+04:00`.
+- A new time must be in the future, with or without `stage`. The time already saved is accepted, so the other details of a past interview can be corrected.
+- In private mode, moving an applicant to `interview` requires `interview_at` and `interview_type` (`hr` or `technical`). An omitted meeting link or interviewer is cleared, so an old one is never reused.
+- An applicant already in `interview` keeps every field that is not sent, and gets no new invitation.
+- The public demo accepts the move without details and never sends invitations.
+
+Schedule interviews individually.
 
 Each applicant in `/candidates` has a `screenings` list with one result, or none:
 
