@@ -462,6 +462,9 @@ const I18N_EN = {
   'drawer.notesPlaceholder': 'Notes for your team. Applicants never see them.',
   'drawer.notesSaved': 'Notes saved.',
   'drawer.notesError': 'The notes couldn’t be saved. Please try again.',
+  'drawer.unsavedTitle': 'Leave without saving?',
+  'drawer.unsavedText': 'Your notes or scores for this applicant are not saved. If you leave now, they will be lost.',
+  'drawer.unsavedLeave': 'Leave',
 
   'screen.starting': 'Starting the AI screening…',
   'screen.progress': '{done} of {total} screened',

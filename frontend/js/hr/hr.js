@@ -48,10 +48,7 @@ function wireTable() {
 
 // Connect the drawer and the dialogs for reasons, interviews and comparing.
 function wireDialogs() {
-  wireDialog($('drawer'), () => false, onDrawerClosed);
-  $('drawer-close').addEventListener('click', closeDrawer);
-  $('drawer-prev').addEventListener('click', () => stepDrawer(-1));
-  $('drawer-next').addEventListener('click', () => stepDrawer(1));
+  wireDrawer();
   wireDialog($('reason-dialog'), () => false, () => finishReason(null));
   $('reason-form').addEventListener('submit', (e) => { e.preventDefault(); finishReason($('reason-text').value.trim()); });
   wireDialog($('interview-dialog'), () => false, () => finishInterview(null));

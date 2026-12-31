@@ -39,6 +39,19 @@ function readScorecard(section) {
   return scores;
 }
 
+// Whether two scorecards hold the same scores; a missing one counts as empty.
+function sameScores(a, b) {
+  return SCORECARD_KEYS.every((key) => Number((a || {})[key] || 0) === Number((b || {})[key] || 0));
+}
+
+// Pick the given scores in the section.
+function pickScores(section, scores) {
+  for (const key of SCORECARD_KEYS) {
+    const option = section.querySelector('input[name="sc-' + key + '"][value="' + scores[key] + '"]');
+    if (option) option.checked = true;
+  }
+}
+
 // Save the scorecard and notes.
 async function saveScorecard(candidate, section, button) {
   setButtonLoading(button, true, t('common.saving'));

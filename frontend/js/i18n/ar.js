@@ -462,6 +462,9 @@ const I18N_AR = {
   'drawer.notesPlaceholder': 'ملاحظات لفريقك، لا يراها المتقدم أبدًا.',
   'drawer.notesSaved': 'تم حفظ الملاحظات.',
   'drawer.notesError': 'تعذّر حفظ الملاحظات. حاول مرة أخرى.',
+  'drawer.unsavedTitle': 'المغادرة دون حفظ؟',
+  'drawer.unsavedText': 'لم تُحفظ ملاحظاتك أو درجاتك لهذا المتقدم. إذا غادرت الآن فستفقدها.',
+  'drawer.unsavedLeave': 'مغادرة',
 
   'screen.starting': 'جارٍ بدء الفرز بالذكاء الاصطناعي…',
   'screen.progress': 'تم فرز {done} من {total}',

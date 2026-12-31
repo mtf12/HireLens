@@ -3,7 +3,7 @@
 const DRAFT_FIELDS = { 'hr-notes': 'hr_notes', 'sc-notes': 'interview_notes' };
 const drawerState = { snapshot: '' };
 
-// Open the drawer for an applicant.
+// Open the drawer for an applicant, always from the top.
 function openDrawer(id) {
   const candidate = findCandidate(id);
   if (!candidate) return;
@@ -12,12 +12,46 @@ function openDrawer(id) {
   highlightFocusedRow();
   renderDrawer(candidate);
   if (!$('drawer').open) $('drawer').showModal();
+  $('drawer-body').scrollTop = 0;
   $('drawer-close').focus();
 }
 
 // Close the drawer.
 function closeDrawer() {
   if ($('drawer').open) $('drawer').close();
+}
+
+// Close the drawer, asking first when something typed or picked is not saved.
+async function askCloseDrawer() {
+  if (await mayLeaveApplicant()) closeDrawer();
+}
+
+// Whether the applicant on screen may be left: yes when nothing is unsaved or HR agrees to lose it.
+async function mayLeaveApplicant() {
+  if (!hasUnsavedDrafts()) return true;
+  return confirmDialog({
+    title: t('drawer.unsavedTitle'),
+    message: t('drawer.unsavedText'),
+    confirmLabel: t('drawer.unsavedLeave'),
+    danger: true,
+  });
+}
+
+// Connect the drawer's buttons, Esc and a click outside it.
+function wireDrawer() {
+  const drawer = $('drawer');
+  drawer.addEventListener('cancel', (e) => { e.preventDefault(); askCloseDrawer(); });
+  // Chrome does not let a page stop every Esc through "cancel", so the key itself is handled too.
+  drawer.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || e.isComposing) return;
+    e.preventDefault();
+    askCloseDrawer();
+  });
+  drawer.addEventListener('click', (e) => { if (e.target === drawer) askCloseDrawer(); });
+  drawer.addEventListener('close', onDrawerClosed);
+  $('drawer-close').addEventListener('click', askCloseDrawer);
+  $('drawer-prev').addEventListener('click', () => stepDrawer(-1));
+  $('drawer-next').addEventListener('click', () => stepDrawer(1));
 }
 
 // Forget the drawer's applicant once it has closed, and stop the CV preview.
@@ -27,9 +61,10 @@ function onDrawerClosed() {
   $('drawer-body').replaceChildren();
 }
 
-// Redraw the open drawer when its applicant changed, keeping text that was typed but not saved.
+// Redraw the open drawer when its applicant changed, keeping text and scores that are not saved yet.
+// While the list is loading it stays as it is.
 function refreshDrawer() {
-  if (!hr.drawerId || !$('drawer').open) return;
+  if (!hr.drawerId || !$('drawer').open || hr.loading) return;
   const candidate = findCandidate(hr.drawerId);
   if (!candidate) return closeDrawer();
   if (JSON.stringify(candidate) === drawerState.snapshot) return;
@@ -39,20 +74,31 @@ function refreshDrawer() {
   restoreDrawerDrafts(drafts, before, candidate);
 }
 
-// The text in the drawer's note boxes, by box id.
+// Whether the drawer holds notes or scores that differ from the saved applicant.
+function hasUnsavedDrafts() {
+  if (!hr.drawerId || !drawerState.snapshot) return false;
+  const saved = JSON.parse(drawerState.snapshot);
+  const drafts = readDrawerDrafts();
+  return !sameScores(drafts.scores, saved.interview_scores)
+    || Object.entries(DRAFT_FIELDS).some(([id, field]) => (drafts[id] || '').trim() !== (saved[field] || '').trim());
+}
+
+// The text in the drawer's note boxes, by box id, and the picked scores.
 function readDrawerDrafts() {
-  const drafts = {};
+  const drafts = { scores: readScorecard($('drawer-body')) };
   for (const id of Object.keys(DRAFT_FIELDS)) if ($(id)) drafts[id] = $(id).value;
   return drafts;
 }
 
-// Put back typed text whose field was not the one just saved.
+// Put back typed text and picked scores whose field was not the one just saved.
 function restoreDrawerDrafts(drafts, before, candidate) {
   for (const [id, field] of Object.entries(DRAFT_FIELDS)) {
     const typed = drafts[id];
     const wasDirty = typed !== undefined && typed !== (before[field] || '');
     if (wasDirty && (candidate[field] || '') === (before[field] || '') && $(id)) $(id).value = typed;
   }
+  const scoresDirty = !sameScores(drafts.scores, before.interview_scores);
+  if (scoresDirty && sameScores(candidate.interview_scores, before.interview_scores)) pickScores($('drawer-body'), drafts.scores);
 }
 
 // Draw the drawer for an applicant.
@@ -173,7 +219,8 @@ function updateDrawerNav() {
 }
 
 // Show the previous (-1) or next (+1) applicant of the table in the drawer.
-function stepDrawer(step) {
+async function stepDrawer(step) {
+  if (!(await mayLeaveApplicant())) return;
   moveFocus(step);
   if (hr.focusedId) openDrawer(hr.focusedId);
 }
